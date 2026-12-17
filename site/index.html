@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skoda Kushaq Connect – Free OBD2 App for the Škoda Kushaq (Android &amp; Laptop)</title>
+<meta name="description" content="Free, open-source OBD2 app for the Škoda Kushaq. Plug in a cheap ELM327 Bluetooth adapter to see live RPM, speed, coolant and battery, track trips, mileage (km/L) and fuel cost, read fault codes, and use Android Auto.">
+<meta name="keywords" content="Skoda Kushaq OBD, Kushaq OBD2 app, ELM327 Kushaq, Skoda Kushaq mileage tracker, Kushaq Android Auto, Kushaq fault codes, Skoda OBD app India, 1.0 TSI OBD">
+<meta name="author" content="Deep Rakesh">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://skoda-kushaq-connect.vercel.app/">
+<meta name="theme-color" content="#102b24">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/site.webmanifest">
+
+<!-- Social previews -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Skoda Kushaq Connect">
+<meta property="og:title" content="Skoda Kushaq Connect – Free OBD2 App for the Škoda Kushaq">
+<meta property="og:description" content="Live engine data, trip mileage and fuel cost, fault codes and Android Auto for the Škoda Kushaq, using a cheap ELM327 adapter. Free and open source.">
+<meta property="og:url" content="https://skoda-kushaq-connect.vercel.app/">
+<meta property="og:image" content="https://skoda-kushaq-connect.vercel.app/images/6-laptop.jpg">
+<meta property="og:image:alt" content="The Skoda Kushaq Connect dashboard showing live engine data">
+<meta property="og:locale" content="en_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Skoda Kushaq Connect – Free OBD2 App for the Škoda Kushaq">
+<meta name="twitter:description" content="Live engine data, trip mileage, fuel cost, fault codes and Android Auto. Free and open source.">
+<meta name="twitter:image" content="https://skoda-kushaq-connect.vercel.app/images/6-laptop.jpg">
+
+<link rel="preload" href="/fonts/Outfit.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Kushaq OBD (Skoda Kushaq Connect)",
+      "applicationCategory": "AutomotiveApplication",
+      "operatingSystem": "Android 8.0+, Windows, macOS, Linux",
+      "description": "Free, open-source OBD2 app for the Škoda Kushaq: live engine data, trip mileage and fuel cost, fault codes, home-screen widgets and Android Auto, using an ELM327 Bluetooth adapter.",
+      "url": "https://skoda-kushaq-connect.vercel.app/",
+      "downloadUrl": "https://github.com/Deep0902/Skoda-Kushaq-Connect/releases/latest",
+      "softwareVersion": "1.17",
+      "license": "https://opensource.org/licenses/MIT",
+      "isAccessibleForFree": true,
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"},
+      "screenshot": [
+        "https://skoda-kushaq-connect.vercel.app/images/1-home.jpg",
+        "https://skoda-kushaq-connect.vercel.app/images/2-trips.jpg",
+        "https://skoda-kushaq-connect.vercel.app/images/5-health.jpg"
+      ],
+      "author": {"@type": "Person", "name": "Deep Rakesh"}
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "Which OBD adapter works with the Škoda Kushaq app?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Any ELM327 Bluetooth Classic adapter (v1.5 or v2.1). They cost around ₹300–800 online. Bluetooth Low Energy-only adapters are not supported."}},
+        {"@type": "Question", "name": "Can the app damage my car or change settings?",
+         "acceptedAnswer": {"@type": "Answer", "text": "No. The app is read-only. It only asks the car for information and never writes, codes or resets anything in the engine computer."}},
+        {"@type": "Question", "name": "Does it work with Android Auto?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Yes. It shows a compact screen with speed, mileage, distance, RPM and more on your car's display, and you can choose and reorder the tiles."}},
+        {"@type": "Question", "name": "Can I use it without a phone?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Yes. The same dashboard runs on a Windows, Mac or Linux laptop with Python. Pair the adapter with the laptop, run one command and open the dashboard in your browser."}},
+        {"@type": "Question", "name": "Is it free?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free and open source under the MIT licence, with no ads and no account. All your data stays on your phone."}}
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Skoda Kushaq Connect home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#102b24"/><path d="M7 20a9 9 0 0 1 18 0" fill="none" stroke="#c3f6ce" stroke-width="2.6" stroke-linecap="round"/><path d="M16 20l5-6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.2" fill="#fff"/></svg>
+      Kushaq Connect
+    </a>
+    <nav aria-label="Main">
+      <a href="#features" class="hide-sm">Features</a>
+      <a href="#start" class="hide-sm">Get started</a>
+      <a href="/demo">Live demo</a>
+      <a href="https://github.com/Deep0902/Skoda-Kushaq-Connect" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">Free · Open source · Read-only</span>
+        <h1>Your Škoda Kushaq, live on your phone.</h1>
+        <p class="lead">Plug a cheap ELM327 Bluetooth adapter into the OBD port and see what the engine is really doing: live gauges, trip mileage and fuel cost, fault codes, widgets and Android Auto.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/Deep0902/Skoda-Kushaq-Connect/releases/latest" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+            Download for Android
+          </a>
+          <a class="btn accent" href="/demo">See it live</a>
+        </div>
+        <div class="facts"><span><b>Android 8+</b> phone</span><span><b>Laptop</b> too</span><span><b>₹0</b> app · ~₹500 adapter</span></div>
+      </div>
+      <div class="phones">
+        <div class="phone"><img src="/images/1-home.jpg" width="364" height="788" alt="Home screen with live engine speed, road speed, fuel level and odometer" fetchpriority="high"></div>
+        <div class="phone b"><img src="/images/2-trips.jpg" width="364" height="788" alt="Past trips with total distance, average mileage, fuel used and cost" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="dark">
+    <div class="wrap">
+      <h2>Everything the cluster doesn't tell you</h2>
+      <p class="sub">Built for the Kushaq's 1.0 and 1.5 TSI engines and tested on a real car. No account, no ads, and your data never leaves your phone.</p>
+      <div class="grid">
+        <article class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l4-5"/></svg></div><h3>Live gauges</h3><p>Engine RPM, road speed, coolant temperature, battery voltage, engine load, throttle and more, updated several times a second.</p></article>
+        <article class="card"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.4"/><path d="M8.4 18H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8"/></svg></div><h3>Trips &amp; real mileage</h3><p>One tap starts a trip. See distance, km/L, fuel used and cost in ₹, plus how much time you spent idling versus driving.</p></article>
+        <article class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M20 12h-4l-3 8-6-16-3 8H2"/></svg></div><h3>Health check</h3><p>Reads fault codes and the check-engine light, and shows which self-tests have passed, in plain English.</p></article>
+        <article class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><h3>Android Auto</h3><p>A compact screen on your car's display with the tiles you choose: speed, mileage, distance, RPM, fuel and more.</p></article>
+        <article class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg></div><h3>Home-screen widgets</h3><p>Trip status with an End trip button, and a car card with odometer, fuel, average mileage and range left.</p></article>
+        <article class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div><h3>Export &amp; import</h3><p>Back up every trip, setting and fuel reading as one ZIP, and restore it on a new phone in seconds.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <div class="wrap">
+      <h2>See the app</h2>
+      <p class="sub">A clean, calm interface in light or dark mode, with your Kushaq in any of its 8 colours.</p>
+      <div class="gallery" tabindex="0" aria-label="App screenshots">
+        <figure><img src="/images/1-home.jpg" width="364" height="788" alt="Kushaq OBD home screen with live gauges" loading="lazy"><figcaption>Live dashboard</figcaption></figure>
+        <figure><img src="/images/2-trips.jpg" width="364" height="788" alt="Trips summary with distance, mileage and cost" loading="lazy"><figcaption>Trip history</figcaption></figure>
+        <figure><img src="/images/3-trip-details.jpg" width="364" height="788" alt="Trip details with time driving vs idling" loading="lazy"><figcaption>Trip details</figcaption></figure>
+        <figure><img src="/images/4-colours.jpg" width="364" height="788" alt="Car settings with the 8 Škoda Kushaq colours" loading="lazy"><figcaption>Pick your colour</figcaption></figure>
+        <figure><img src="/images/5-health.jpg" width="364" height="788" alt="Health check with fault codes and check-engine light" loading="lazy"><figcaption>Health check</figcaption></figure>
+      </div>
+      <img class="wide-shot" src="/images/6-laptop.jpg" width="800" height="500" alt="The Kushaq dashboard running in a laptop browser" loading="lazy">
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <h2>Get started in 5 minutes</h2>
+      <p class="sub">All you need is an ELM327 Bluetooth adapter (v1.5 or v2.1, Bluetooth Classic). It plugs into the OBD port under the steering wheel.</p>
+      <div class="steps">
+        <div class="card">
+          <h3>On your phone <span class="tag">Recommended</span></h3>
+          <ol>
+            <li><b>Download</b> the latest APK from <a href="https://github.com/Deep0902/Skoda-Kushaq-Connect/releases/latest" rel="noopener">GitHub Releases</a>.</li>
+            <li><b>Install</b> it and allow installs from your browser when Android asks.</li>
+            <li><b>Plug in</b> the adapter and switch the ignition on.</li>
+            <li><b>Pair</b> it in Bluetooth settings (PIN <code>1234</code> or <code>0000</code>).</li>
+            <li><b>Open</b> Kushaq OBD. Readings start within seconds.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>On a laptop</h3>
+          <ol>
+            <li><b>Pair</b> the adapter with your laptop and note its port (e.g. <code>COM5</code> or <code>/dev/cu.OBDII</code>).</li>
+            <li><b>Install</b> Python 3.12, download the code and run:</li>
+          </ol>
+<pre><code>pip install obd==0.7.3 pyserial==3.5 numpy
+python obd_dashboard.py --port COM5</code></pre>
+          <ol start="3"><li><b>Open</b> <code>http://127.0.0.1:8327</code> in your browser. No car nearby? Use <code>--demo</code>.</li></ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2>Questions</h2>
+      <details><summary>Which OBD adapter works with the Škoda Kushaq?</summary><p>Any ELM327 Bluetooth Classic adapter (v1.5 or v2.1). They cost around ₹300–800 online. Bluetooth Low Energy-only adapters are not supported.</p></details>
+      <details><summary>Can the app damage my car or change settings?</summary><p>No. It is read-only: it only asks the car for information and never writes, codes or resets anything in the engine computer.</p></details>
+      <details><summary>Does it work with Android Auto?</summary><p>Yes. It shows a compact screen with speed, mileage, distance, RPM and more on your car's display, and you choose and reorder the tiles.</p></details>
+      <details><summary>Can I use it without a phone?</summary><p>Yes. The same dashboard runs on a Windows, Mac or Linux laptop with Python.</p></details>
+      <details><summary>Is it free?</summary><p>Yes. Free and open source under the MIT licence, with no ads and no account. All your data stays on your phone.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Skoda Kushaq Connect · MIT licence · Built on <a href="https://github.com/navyansh1/CAR-OBD-Dashboard-AI" rel="noopener">CAR OBD Dashboard AI</a></span>
+    <span>An independent project, not affiliated with Škoda Auto. Don't use your phone while driving.</span>
+  </div>
+</footer>
+</body>
+</html>
