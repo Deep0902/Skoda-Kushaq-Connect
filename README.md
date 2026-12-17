@@ -17,6 +17,12 @@ home-screen widgets and a compact screen for Android Auto. It also runs on a lap
 
 **Android 8+ (arm64)** · **any ELM327 Bluetooth Classic adapter** · **read-only: never writes to the car**
 
+## Try it
+
+- **Live app:** https://skoda-kushaq-connect-site.vercel.app/
+- **Repository:** https://github.com/Deep0902/Skoda-Kushaq-Connect
+- **Case study:** https://deeprakesh.vercel.app/portfolio/skoda-kushaq-connect
+
 ## Get started
 
 ### On your phone (recommended)
