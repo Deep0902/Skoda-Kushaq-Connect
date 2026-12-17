@@ -1,271 +1,766 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live Demo – Škoda Kushaq OBD Dashboard with Simulated Data | Kushaq Connect</title>
-<meta name="description" content="Try the Škoda Kushaq OBD dashboard in your browser. A simulated drive shows live RPM, speed, coolant, battery, engine load, instant mileage, trip distance and fuel cost, just like the app.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://skoda-kushaq-connect.vercel.app/demo">
-<meta name="theme-color" content="#102b24">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="manifest" href="/site.webmanifest">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Skoda Kushaq Connect">
-<meta property="og:title" content="Live Demo – Škoda Kushaq OBD Dashboard">
-<meta property="og:description" content="Watch a simulated Kushaq drive: live RPM, speed, temperatures, mileage and fuel cost in your browser.">
-<meta property="og:url" content="https://skoda-kushaq-connect.vercel.app/demo">
-<meta property="og:image" content="https://skoda-kushaq-connect.vercel.app/images/6-laptop.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="/fonts/Outfit.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="/styles.css">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
- {"@type":"ListItem","position":1,"name":"Home","item":"https://skoda-kushaq-connect.vercel.app/"},
- {"@type":"ListItem","position":2,"name":"Live demo","item":"https://skoda-kushaq-connect.vercel.app/demo"}]}
-</script>
-<style>
-.demo-head{padding:36px 0 8px}
-.demo-head h1{font-size:clamp(30px,5vw,46px);margin:12px 0 8px}
-.demo-head p{color:var(--muted);margin:0;max-width:640px}
-.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:22px 0 16px}
-.chip{display:inline-flex;align-items:center;gap:8px;background:var(--chip);color:var(--ink-2);font:600 13px var(--sans);padding:7px 12px;border-radius:99px}
-.chip i{width:8px;height:8px;border-radius:50%;background:#36732d;animation:pulse 1.6s infinite}
-@keyframes pulse{50%{opacity:.25}}
-.bar .spacer{flex:1}
-@media (max-width:520px){.bar{gap:8px}.bar .btn{padding:9px 13px;font-size:14px}.bar .chip{flex-basis:100%;justify-content:center}}
-.phase{font-weight:600;color:var(--ink-2)}
-.dash{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-@media (max-width:900px){.dash{grid-template-columns:1fr 1fr}}
-.g{background:var(--deep);color:var(--deep-ink);border-radius:var(--r);padding:16px 12px 14px;text-align:center;grid-column:span 1}
-.g svg{width:100%;max-width:220px;height:auto;display:block;margin:0 auto}
-.g .lbl{font-weight:600;margin-top:2px}
-.g .arc-bg{stroke:#2a4c40}
-.g .arc{stroke:var(--accent);transition:stroke-dashoffset .2s linear}
-.g .arc.red{stroke:#ff8a7a}
-.g text{fill:var(--deep-ink);font-family:var(--sans)}
-.t{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:4px}
-.t > span{font-size:14px;color:var(--muted);font-weight:500}
-.t b{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.t b small{font-size:14px;font-weight:600;color:var(--muted);margin-left:3px}
-.t em{font-style:normal;font-size:13px;color:var(--ink-2)}
-.t .meter{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}
-.t .meter i{display:block;height:100%;background:var(--ink-2);border-radius:4px;transition:width .3s}
-.row2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-top:14px}
-@media (max-width:900px){.row2{grid-template-columns:1fr}}
-.chart{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
-.chart h2,.trip h2{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
-.chart p{margin:0 0 8px;color:var(--muted);font-size:14px}
-.chart svg{width:100%;height:170px;display:block}
-.trip{background:var(--deep);color:var(--deep-ink);border-radius:var(--r);padding:18px}
-.trip .kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 14px}
-.trip .kv div{background:var(--deep-2);border-radius:14px;padding:12px}
-.trip .kv span{display:block;font-size:12.5px;color:#b9d9c4}
-.trip .kv b{font-size:22px;font-variant-numeric:tabular-nums}
-.trip .split{height:10px;border-radius:6px;background:#5d7a6e;overflow:hidden;display:flex}
-.trip .split i{background:var(--accent);height:100%;transition:width .4s}
-.trip .legend{display:flex;justify-content:space-between;font-size:13px;color:#b9d9c4;margin-top:6px}
-.note{margin:22px 0 0;color:var(--muted);font-size:14px}
-.next{margin:36px 0 10px}
-</style>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="/" aria-label="Skoda Kushaq Connect home">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#102b24"/><path d="M7 20a9 9 0 0 1 18 0" fill="none" stroke="#c3f6ce" stroke-width="2.6" stroke-linecap="round"/><path d="M16 20l5-6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.2" fill="#fff"/></svg>
-      Kushaq Connect
-    </a>
-    <nav aria-label="Main">
-      <a href="/#features" class="hide-sm">Features</a>
-      <a href="/#start" class="hide-sm">Get started</a>
-      <a href="/demo" aria-current="page">Live demo</a>
-      <a href="https://github.com/Deep0902/Skoda-Kushaq-Connect" rel="noopener">GitHub</a>
-    </nav>
-  </div>
-</header>
-
-<main id="main" class="wrap">
-  <div class="demo-head">
-    <span class="eyebrow">Simulated data</span>
-    <h1>Live demo: a Kushaq 1.0 TSI drive</h1>
-    <p>This is what the app shows while you drive. The numbers come from a simulated city drive, with gear changes, traffic stops and a warm-up, running right here in your browser.</p>
-  </div>
-
-  <div class="bar">
-    <span class="chip"><i></i>Simulated · <span id="phase" class="phase">Idling</span></span>
-    <span class="spacer"></span>
-    <button class="btn" id="pauseBtn" type="button">Pause</button>
-    <button class="btn primary" id="tripBtn" type="button">End trip</button>
-  </div>
-
-  <section class="dash" aria-label="Live readings" aria-live="off" style="padding:0">
-    <div class="g" role="img" aria-label="Engine speed gauge">
-      <svg viewBox="0 0 200 150"><path class="arc-bg" d="M30 125 A80 80 0 1 1 170 125" fill="none" stroke-width="13" stroke-linecap="round"/><path id="rpmArc" class="arc" d="M30 125 A80 80 0 1 1 170 125" fill="none" stroke-width="13" stroke-linecap="round"/><text x="100" y="92" text-anchor="middle" font-size="36" font-weight="700" id="rpmVal">0</text><text x="100" y="114" text-anchor="middle" font-size="14" opacity=".8">rpm</text></svg>
-      <div class="lbl">Engine speed</div>
-    </div>
-    <div class="g" role="img" aria-label="Road speed gauge">
-      <svg viewBox="0 0 200 150"><path class="arc-bg" d="M30 125 A80 80 0 1 1 170 125" fill="none" stroke-width="13" stroke-linecap="round"/><path id="spdArc" class="arc" d="M30 125 A80 80 0 1 1 170 125" fill="none" stroke-width="13" stroke-linecap="round"/><text x="100" y="92" text-anchor="middle" font-size="36" font-weight="700" id="spdVal">0</text><text x="100" y="114" text-anchor="middle" font-size="14" opacity=".8">km/h</text></svg>
-      <div class="lbl">Road speed</div>
-    </div>
-    <div class="t"><span>Engine temperature</span><b><span id="cool">40</span><small>°C</small></b><em id="coolNote">Warming up</em><div class="meter"><i id="coolBar"></i></div></div>
-    <div class="t"><span>Battery</span><b><span id="batt">14.2</span><small>V</small></b><em>Charging</em></div>
-    <div class="t"><span>Engine effort</span><b><span id="load">0</span><small>%</small></b><em id="loadNote">Easy</em><div class="meter"><i id="loadBar"></i></div></div>
-    <div class="t"><span>Accelerator</span><b><span id="pedal">14</span><small>%</small></b><em id="gearNote">Neutral</em></div>
-    <div class="t"><span>Instant mileage</span><b><span id="inst">–</span><small>km/L</small></b><em id="instNote">Idling: 0.6 L/h</em></div>
-    <div class="t"><span>Fuel level</span><b><span id="fuel">34.0</span><small>/ 50 L</small></b><em>Range ≈ <span id="range">–</span> km</em><div class="meter"><i id="fuelBar"></i></div></div>
-  </section>
-
-  <div class="row2">
-    <section class="chart" aria-label="Speed over the last minute">
-      <h2>The last 60 seconds</h2>
-      <p>Road speed (filled) and engine speed (line), like the trip charts in the app.</p>
-      <svg id="chart" viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true">
-        <line x1="0" y1="169" x2="600" y2="169" stroke="#dce8db"/>
-        <path id="spdArea" fill="rgba(16,43,36,.10)" stroke="#102b24" stroke-width="2"/>
-        <path id="rpmLine" fill="none" stroke="#4d9a6a" stroke-width="1.6" stroke-dasharray="4 3"/>
-      </svg>
-    </section>
-    <section class="trip" aria-label="Current trip">
-      <h2>Current trip · <span id="tripTime">0m 00s</span></h2>
-      <div class="kv">
-        <div><span>Distance</span><b id="dist">0.00 km</b></div>
-        <div><span>Average mileage</span><b id="avg">– km/L</b></div>
-        <div><span>Fuel used</span><b id="used">0.00 L</b></div>
-        <div><span>Cost</span><b id="cost">₹0</b></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="google-site-verification" content="swYWBYzRd8DK9pNsdXamVLGlCI1aVnFioBJk-H4gqaA" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+      Live Demo – Škoda Kushaq OBD Dashboard with Simulated Data | Kushaq
+      Connect
+    </title>
+    <meta
+      name="description"
+      content="Try the Škoda Kushaq OBD dashboard in your browser. A simulated drive shows live RPM, speed, coolant, battery, engine load, instant mileage, trip distance and fuel cost, just like the app."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://skoda-kushaq-connect.vercel.app/demo" />
+    <meta name="theme-color" content="#102b24" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Skoda Kushaq Connect" />
+    <meta
+      property="og:title"
+      content="Live Demo – Škoda Kushaq OBD Dashboard"
+    />
+    <meta
+      property="og:description"
+      content="Watch a simulated Kushaq drive: live RPM, speed, temperatures, mileage and fuel cost in your browser."
+    />
+    <meta
+      property="og:url"
+      content="https://skoda-kushaq-connect.vercel.app/demo"
+    />
+    <meta
+      property="og:image"
+      content="https://skoda-kushaq-connect.vercel.app/images/6-laptop.jpg"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="preload"
+      href="/fonts/Outfit.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://skoda-kushaq-connect.vercel.app/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Live demo",
+            "item": "https://skoda-kushaq-connect.vercel.app/demo"
+          }
+        ]
+      }
+    </script>
+    <style>
+      .demo-head {
+        padding: 36px 0 8px;
+      }
+      .demo-head h1 {
+        font-size: clamp(30px, 5vw, 46px);
+        margin: 12px 0 8px;
+      }
+      .demo-head p {
+        color: var(--muted);
+        margin: 0;
+        max-width: 640px;
+      }
+      .bar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 22px 0 16px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--chip);
+        color: var(--ink-2);
+        font: 600 13px var(--sans);
+        padding: 7px 12px;
+        border-radius: 99px;
+      }
+      .chip i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #36732d;
+        animation: pulse 1.6s infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.25;
+        }
+      }
+      .bar .spacer {
+        flex: 1;
+      }
+      @media (max-width: 520px) {
+        .bar {
+          gap: 8px;
+        }
+        .bar .btn {
+          padding: 9px 13px;
+          font-size: 14px;
+        }
+        .bar .chip {
+          flex-basis: 100%;
+          justify-content: center;
+        }
+      }
+      .phase {
+        font-weight: 600;
+        color: var(--ink-2);
+      }
+      .dash {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+      @media (max-width: 900px) {
+        .dash {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .g {
+        background: var(--deep);
+        color: var(--deep-ink);
+        border-radius: var(--r);
+        padding: 16px 12px 14px;
+        text-align: center;
+        grid-column: span 1;
+      }
+      .g svg {
+        width: 100%;
+        max-width: 220px;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+      }
+      .g .lbl {
+        font-weight: 600;
+        margin-top: 2px;
+      }
+      .g .arc-bg {
+        stroke: #2a4c40;
+      }
+      .g .arc {
+        stroke: var(--accent);
+        transition: stroke-dashoffset 0.2s linear;
+      }
+      .g .arc.red {
+        stroke: #ff8a7a;
+      }
+      .g text {
+        fill: var(--deep-ink);
+        font-family: var(--sans);
+      }
+      .t {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .t > span {
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .t b {
+        font-size: 30px;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .t b small {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-left: 3px;
+      }
+      .t em {
+        font-style: normal;
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+      .t .meter {
+        height: 6px;
+        border-radius: 4px;
+        background: var(--line);
+        overflow: hidden;
+        margin-top: 6px;
+      }
+      .t .meter i {
+        display: block;
+        height: 100%;
+        background: var(--ink-2);
+        border-radius: 4px;
+        transition: width 0.3s;
+      }
+      .row2 {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 14px;
+        margin-top: 14px;
+      }
+      @media (max-width: 900px) {
+        .row2 {
+          grid-template-columns: 1fr;
+        }
+      }
+      .chart {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 16px 18px;
+      }
+      .chart h2,
+      .trip h2 {
+        font-size: 20px;
+        margin: 0 0 4px;
+        letter-spacing: -0.01em;
+      }
+      .chart p {
+        margin: 0 0 8px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .chart svg {
+        width: 100%;
+        height: 170px;
+        display: block;
+      }
+      .trip {
+        background: var(--deep);
+        color: var(--deep-ink);
+        border-radius: var(--r);
+        padding: 18px;
+      }
+      .trip .kv {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin: 12px 0 14px;
+      }
+      .trip .kv div {
+        background: var(--deep-2);
+        border-radius: 14px;
+        padding: 12px;
+      }
+      .trip .kv span {
+        display: block;
+        font-size: 12.5px;
+        color: #b9d9c4;
+      }
+      .trip .kv b {
+        font-size: 22px;
+        font-variant-numeric: tabular-nums;
+      }
+      .trip .split {
+        height: 10px;
+        border-radius: 6px;
+        background: #5d7a6e;
+        overflow: hidden;
+        display: flex;
+      }
+      .trip .split i {
+        background: var(--accent);
+        height: 100%;
+        transition: width 0.4s;
+      }
+      .trip .legend {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: #b9d9c4;
+        margin-top: 6px;
+      }
+      .note {
+        margin: 22px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .next {
+        margin: 36px 0 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="Skoda Kushaq Connect home">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="#102b24" />
+            <path
+              d="M7 20a9 9 0 0 1 18 0"
+              fill="none"
+              stroke="#c3f6ce"
+              stroke-width="2.6"
+              stroke-linecap="round"
+            />
+            <path
+              d="M16 20l5-6"
+              stroke="#fff"
+              stroke-width="2.4"
+              stroke-linecap="round"
+            />
+            <circle cx="16" cy="20" r="2.2" fill="#fff" />
+          </svg>
+          Kushaq Connect
+        </a>
+        <nav aria-label="Main">
+          <a href="/#features" class="hide-sm">Features</a>
+          <a href="/#start" class="hide-sm">Get started</a>
+          <a href="/demo" aria-current="page">Live demo</a>
+          <a
+            href="https://github.com/Deep0902/Skoda-Kushaq-Connect"
+            rel="noopener"
+            >GitHub</a
+          >
+        </nav>
       </div>
-      <div class="split"><i id="splitBar" style="width:0"></i></div>
-      <div class="legend"><span id="drv">Driving 0%</span><span id="idl">Idling 0%</span></div>
-    </section>
-  </div>
+    </header>
 
-  <p class="note">The real app reads these values from your Kushaq's engine computer through an ELM327 adapter. Nothing on this page connects to a car.</p>
-  <div class="next cta">
-    <a class="btn primary" href="https://github.com/Deep0902/Skoda-Kushaq-Connect/releases/latest" rel="noopener">Download the app</a>
-    <a class="btn" href="/">Read about the features</a>
-  </div>
-</main>
+    <main id="main" class="wrap">
+      <div class="demo-head">
+        <span class="eyebrow">Simulated data</span>
+        <h1>Live demo: a Kushaq 1.0 TSI drive</h1>
+        <p>
+          This is what the app shows while you drive. The numbers come from a
+          simulated city drive, with gear changes, traffic stops and a warm-up,
+          running right here in your browser.
+        </p>
+      </div>
 
-<footer>
-  <div class="wrap">
-    <span>© 2026 Skoda Kushaq Connect · MIT licence</span>
-    <span>An independent project, not affiliated with Škoda Auto.</span>
-  </div>
-</footer>
+      <div class="bar">
+        <span class="chip"
+          ><i></i>Simulated · <span id="phase" class="phase">Idling</span></span
+        >
+        <span class="spacer"></span>
+        <button class="btn" id="pauseBtn" type="button">Pause</button>
+        <button class="btn primary" id="tripBtn" type="button">End trip</button>
+      </div>
 
-<script>
-(() => {
-  // ---- Simulated Kushaq 1.0 TSI (6-speed manual) city drive ----
-  const $ = id => document.getElementById(id);
-  const PRICE = 103;                 // ₹ per litre (petrol, India)
-  const TANK = 50;
-  const GEARS = [0, 7.6, 13.6, 20.6, 27.6, 34.7, 41.4];   // km/h per 1000 rpm in each gear (approx.)
-  const SHIFT_UP = 2400, IDLE = 760;
-  // phases: [name, seconds, target speed]
-  const PLAN = [["Idling", 6, 0], ["Pulling away", 12, 42], ["City traffic", 14, 38], ["Slowing for a signal", 8, 0],
-                ["Waiting at the signal", 8, 0], ["Accelerating", 14, 68], ["Cruising", 18, 64], ["Overtaking", 7, 82],
-                ["Cruising", 12, 72], ["Braking", 9, 18], ["Turning", 6, 22], ["Slowing down", 8, 0]];
-  let pi = 0, pt = 0, speed = 0, rpm = IDLE, gear = 0, cool = 40, pedal = 14, load = 18;
-  let fuel = 34, odo = 12480, trip = null, paused = false, hist = [];
+      <section
+        class="dash"
+        aria-label="Live readings"
+        aria-live="off"
+        style="padding: 0"
+      >
+        <div class="g" role="img" aria-label="Engine speed gauge">
+          <svg viewBox="0 0 200 150">
+            <path
+              class="arc-bg"
+              d="M30 125 A80 80 0 1 1 170 125"
+              fill="none"
+              stroke-width="13"
+              stroke-linecap="round"
+            />
+            <path
+              id="rpmArc"
+              class="arc"
+              d="M30 125 A80 80 0 1 1 170 125"
+              fill="none"
+              stroke-width="13"
+              stroke-linecap="round"
+            />
+            <text
+              x="100"
+              y="92"
+              text-anchor="middle"
+              font-size="36"
+              font-weight="700"
+              id="rpmVal"
+            >
+              0
+            </text>
+            <text
+              x="100"
+              y="114"
+              text-anchor="middle"
+              font-size="14"
+              opacity=".8"
+            >
+              rpm
+            </text>
+          </svg>
+          <div class="lbl">Engine speed</div>
+        </div>
+        <div class="g" role="img" aria-label="Road speed gauge">
+          <svg viewBox="0 0 200 150">
+            <path
+              class="arc-bg"
+              d="M30 125 A80 80 0 1 1 170 125"
+              fill="none"
+              stroke-width="13"
+              stroke-linecap="round"
+            />
+            <path
+              id="spdArc"
+              class="arc"
+              d="M30 125 A80 80 0 1 1 170 125"
+              fill="none"
+              stroke-width="13"
+              stroke-linecap="round"
+            />
+            <text
+              x="100"
+              y="92"
+              text-anchor="middle"
+              font-size="36"
+              font-weight="700"
+              id="spdVal"
+            >
+              0
+            </text>
+            <text
+              x="100"
+              y="114"
+              text-anchor="middle"
+              font-size="14"
+              opacity=".8"
+            >
+              km/h
+            </text>
+          </svg>
+          <div class="lbl">Road speed</div>
+        </div>
+        <div class="t">
+          <span>Engine temperature</span
+          ><b><span id="cool">40</span><small>°C</small></b
+          ><em id="coolNote">Warming up</em>
+          <div class="meter"><i id="coolBar"></i></div>
+        </div>
+        <div class="t">
+          <span>Battery</span><b><span id="batt">14.2</span><small>V</small></b
+          ><em>Charging</em>
+        </div>
+        <div class="t">
+          <span>Engine effort</span
+          ><b><span id="load">0</span><small>%</small></b
+          ><em id="loadNote">Easy</em>
+          <div class="meter"><i id="loadBar"></i></div>
+        </div>
+        <div class="t">
+          <span>Accelerator</span
+          ><b><span id="pedal">14</span><small>%</small></b
+          ><em id="gearNote">Neutral</em>
+        </div>
+        <div class="t">
+          <span>Instant mileage</span
+          ><b><span id="inst">–</span><small>km/L</small></b
+          ><em id="instNote">Idling: 0.6 L/h</em>
+        </div>
+        <div class="t">
+          <span>Fuel level</span
+          ><b><span id="fuel">34.0</span><small>/ 50 L</small></b
+          ><em>Range ≈ <span id="range">–</span> km</em>
+          <div class="meter"><i id="fuelBar"></i></div>
+        </div>
+      </section>
 
-  function newTrip(){ trip = {t: 0, km: 0, l: 0, move: 0, idle: 0}; $("tripBtn").textContent = "End trip"; }
-  newTrip();
+      <div class="row2">
+        <section class="chart" aria-label="Speed over the last minute">
+          <h2>The last 60 seconds</h2>
+          <p>
+            Road speed (filled) and engine speed (line), like the trip charts in
+            the app.
+          </p>
+          <svg
+            id="chart"
+            viewBox="0 0 600 170"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <line x1="0" y1="169" x2="600" y2="169" stroke="#dce8db" />
+            <path
+              id="spdArea"
+              fill="rgba(16,43,36,.10)"
+              stroke="#102b24"
+              stroke-width="2"
+            />
+            <path
+              id="rpmLine"
+              fill="none"
+              stroke="#4d9a6a"
+              stroke-width="1.6"
+              stroke-dasharray="4 3"
+            />
+          </svg>
+        </section>
+        <section class="trip" aria-label="Current trip">
+          <h2>Current trip · <span id="tripTime">0m 00s</span></h2>
+          <div class="kv">
+            <div><span>Distance</span><b id="dist">0.00 km</b></div>
+            <div><span>Average mileage</span><b id="avg">– km/L</b></div>
+            <div><span>Fuel used</span><b id="used">0.00 L</b></div>
+            <div><span>Cost</span><b id="cost">₹0</b></div>
+          </div>
+          <div class="split"><i id="splitBar" style="width: 0"></i></div>
+          <div class="legend">
+            <span id="drv">Driving 0%</span><span id="idl">Idling 0%</span>
+          </div>
+        </section>
+      </div>
 
-  function step(dt){
-    const [name, dur, target] = PLAN[pi];
-    pt += dt;
-    if (pt >= dur){ pt = 0; pi = (pi + 1) % PLAN.length; }
-    $("phase").textContent = name;
-    // speed follows the target with car-like acceleration / braking
-    const diff = target - speed;
-    const acc = diff > 0 ? Math.min(diff, (speed < 20 ? 6.5 : 4.2) * dt) : Math.max(diff, -9 * dt);
-    speed = Math.max(0, speed + acc + (target > 0 ? (Math.random() - .5) * .6 : 0));
-    if (target === 0 && speed < .8) speed = 0;
-    // gear choice: shift up near SHIFT_UP, down when the revs drop
-    if (speed < 1) gear = 0;
-    else {
-      if (gear === 0) gear = 1;
-      while (gear < 6 && speed / GEARS[gear] * 1000 > SHIFT_UP) gear++;
-      while (gear > 1 && speed / GEARS[gear] * 1000 < 1250) gear--;
-    }
-    const wantRpm = gear ? Math.max(IDLE + 150, speed / GEARS[gear] * 1000) : IDLE + Math.sin(Date.now() / 700) * 18;
-    rpm += (wantRpm - rpm) * Math.min(1, dt * 6);
-    pedal = acc > .05 ? 30 + Math.min(55, acc / dt * 9) : speed > 1 && Math.abs(diff) < 3 ? 22 + Math.random() * 4 : 14;
-    load = acc > .05 ? 45 + Math.min(45, acc / dt * 7) : speed > 1 ? 24 + Math.random() * 6 : 17 + Math.random() * 2;
-    cool += (90 - cool) * dt * (cool < 75 ? .014 : .02);   // about a minute to warm up
-    // fuel: idle ~0.6 L/h, rising with load and rpm; overrun cut-off when braking
-    const lph = acc < -.3 ? .05 : gear === 0 ? .6 : .6 + (rpm / 1000) * (load / 100) * 3.1;
-    const km = speed * dt / 3600, l = lph * dt / 3600;
-    fuel = Math.max(5, fuel - l); odo += km;
-    if (trip){ trip.t += dt; trip.km += km; trip.l += l; if (speed > 1) trip.move += dt; else trip.idle += dt; }
-    hist.push([speed, rpm]); if (hist.length > 300) hist.shift();
-    return lph;
-  }
+      <p class="note">
+        The real app reads these values from your Kushaq's engine computer
+        through an ELM327 adapter. Nothing on this page connects to a car.
+      </p>
+      <div class="next cta">
+        <a
+          class="btn primary"
+          href="https://github.com/Deep0902/Skoda-Kushaq-Connect/releases/latest"
+          rel="noopener"
+          >Download the app</a
+        >
+        <a class="btn" href="/">Read about the features</a>
+      </div>
+    </main>
 
-  // arc helpers
-  const LEN = 2 * Math.PI * 80 * (250 / 360);
-  ["rpmArc", "spdArc"].forEach(id => { $(id).style.strokeDasharray = LEN; $(id).style.strokeDashoffset = LEN; });
-  const setArc = (id, frac) => { $(id).style.strokeDashoffset = LEN * (1 - Math.max(0, Math.min(1, frac))); };
-  const mmss = s => `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, "0")}s`;
+    <footer>
+      <div class="wrap">
+        <span>© 2026 Skoda Kushaq Connect · MIT licence</span>
+        <span>An independent project, not affiliated with Škoda Auto.</span>
+      </div>
+    </footer>
 
-  function draw(lph){
-    $("rpmVal").textContent = Math.round(rpm).toLocaleString("en-IN");
-    $("spdVal").textContent = Math.round(speed);
-    setArc("rpmArc", rpm / 7000); $("rpmArc").classList.toggle("red", rpm > 5800);
-    setArc("spdArc", speed / 200);
-    $("cool").textContent = Math.round(cool);
-    $("coolNote").textContent = cool < 70 ? "Warming up" : "Normal";
-    $("coolBar").style.width = Math.min(100, (cool - 20) / 100 * 100) + "%";
-    $("batt").textContent = (14.15 + Math.sin(Date.now() / 3000) * .1).toFixed(1);
-    $("load").textContent = Math.round(load); $("loadBar").style.width = load + "%";
-    $("loadNote").textContent = load > 70 ? "Working hard" : load > 40 ? "Moderate" : "Easy";
-    $("pedal").textContent = Math.round(pedal);
-    $("gearNote").textContent = gear ? `Gear ${gear}` : "Neutral";
-    const inst = speed > 2 ? speed / Math.max(.05, lph) : null;
-    $("inst").textContent = inst ? Math.min(99, inst).toFixed(1) : "–";
-    $("instNote").textContent = speed > 2 ? (lph < .1 ? "Coasting: fuel cut off" : `${lph.toFixed(1)} L/h`) : `Idling: ${lph.toFixed(1)} L/h`;
-    $("fuel").textContent = fuel.toFixed(1);
-    $("fuelBar").style.width = fuel / TANK * 100 + "%";
-    const avg = trip && trip.km > 2 ? trip.km / trip.l : 15.5;      // typical Kushaq city mileage until the trip says otherwise
-    $("range").textContent = Math.round(fuel * Math.min(20, avg));
-    if (trip){
-      $("tripTime").textContent = mmss(trip.t);
-      $("dist").textContent = trip.km.toFixed(2) + " km";
-      $("avg").textContent = trip.km > .05 ? (trip.km / trip.l).toFixed(1) + " km/L" : "– km/L";
-      $("used").textContent = trip.l.toFixed(2) + " L";
-      $("cost").textContent = "₹" + Math.round(trip.l * PRICE);
-      const d = trip.move / Math.max(1, trip.t) * 100;
-      $("splitBar").style.width = d + "%";
-      $("drv").textContent = `Driving ${Math.round(d)}%`; $("idl").textContent = `Idling ${Math.round(100 - d)}%`;
-    }
-    // chart: last 60 s (5 samples per second)
-    const pts = hist.slice(-300), n = pts.length;
-    if (n > 1){
-      const x = i => (i / 299) * 600 + (300 - n) * 2;
-      let a = `M${x(0)} 169`, r = "";
-      pts.forEach((p, i) => { a += ` L${x(i).toFixed(1)} ${(169 - p[0] / 100 * 160).toFixed(1)}`; r += `${i ? "L" : "M"}${x(i).toFixed(1)} ${(169 - p[1] / 4000 * 160).toFixed(1)} `; });
-      $("spdArea").setAttribute("d", a + ` L${x(n - 1)} 169 Z`);
-      $("rpmLine").setAttribute("d", r);
-    }
-  }
+    <script>
+      (() => {
+        // ---- Simulated Kushaq 1.0 TSI (6-speed manual) city drive ----
+        const $ = (id) => document.getElementById(id);
+        const PRICE = 103; // ₹ per litre (petrol, India)
+        const TANK = 50;
+        const GEARS = [0, 7.6, 13.6, 20.6, 27.6, 34.7, 41.4]; // km/h per 1000 rpm in each gear (approx.)
+        const SHIFT_UP = 2400,
+          IDLE = 760;
+        // phases: [name, seconds, target speed]
+        const PLAN = [
+          ["Idling", 6, 0],
+          ["Pulling away", 12, 42],
+          ["City traffic", 14, 38],
+          ["Slowing for a signal", 8, 0],
+          ["Waiting at the signal", 8, 0],
+          ["Accelerating", 14, 68],
+          ["Cruising", 18, 64],
+          ["Overtaking", 7, 82],
+          ["Cruising", 12, 72],
+          ["Braking", 9, 18],
+          ["Turning", 6, 22],
+          ["Slowing down", 8, 0],
+        ];
+        let pi = 0,
+          pt = 0,
+          speed = 0,
+          rpm = IDLE,
+          gear = 0,
+          cool = 40,
+          pedal = 14,
+          load = 18;
+        let fuel = 34,
+          odo = 12480,
+          trip = null,
+          paused = false,
+          hist = [];
 
-  let last = performance.now(), acc = 0, lph = .6;
-  function loop(now){
-    const dt = Math.min(.5, (now - last) / 1000); last = now;
-    if (!paused){ acc += dt; while (acc >= .2){ lph = step(.2); acc -= .2; } draw(lph); }
-    requestAnimationFrame(loop);
-  }
-  // prefill a little history so the chart isn't empty
-  for (let i = 0; i < 60; i++) step(.2);
-  requestAnimationFrame(loop);
+        function newTrip() {
+          trip = { t: 0, km: 0, l: 0, move: 0, idle: 0 };
+          $("tripBtn").textContent = "End trip";
+        }
+        newTrip();
 
-  $("pauseBtn").onclick = () => { paused = !paused; $("pauseBtn").textContent = paused ? "Resume" : "Pause"; last = performance.now(); };
-  $("tripBtn").onclick = () => {
-    if (trip){ trip = null; $("tripBtn").textContent = "Start trip"; $("tripTime").textContent = "ended"; }
-    else newTrip();
-  };
-})();
-</script>
-</body>
+        function step(dt) {
+          const [name, dur, target] = PLAN[pi];
+          pt += dt;
+          if (pt >= dur) {
+            pt = 0;
+            pi = (pi + 1) % PLAN.length;
+          }
+          $("phase").textContent = name;
+          // speed follows the target with car-like acceleration / braking
+          const diff = target - speed;
+          const acc =
+            diff > 0
+              ? Math.min(diff, (speed < 20 ? 6.5 : 4.2) * dt)
+              : Math.max(diff, -9 * dt);
+          speed = Math.max(
+            0,
+            speed + acc + (target > 0 ? (Math.random() - 0.5) * 0.6 : 0),
+          );
+          if (target === 0 && speed < 0.8) speed = 0;
+          // gear choice: shift up near SHIFT_UP, down when the revs drop
+          if (speed < 1) gear = 0;
+          else {
+            if (gear === 0) gear = 1;
+            while (gear < 6 && (speed / GEARS[gear]) * 1000 > SHIFT_UP) gear++;
+            while (gear > 1 && (speed / GEARS[gear]) * 1000 < 1250) gear--;
+          }
+          const wantRpm = gear
+            ? Math.max(IDLE + 150, (speed / GEARS[gear]) * 1000)
+            : IDLE + Math.sin(Date.now() / 700) * 18;
+          rpm += (wantRpm - rpm) * Math.min(1, dt * 6);
+          pedal =
+            acc > 0.05
+              ? 30 + Math.min(55, (acc / dt) * 9)
+              : speed > 1 && Math.abs(diff) < 3
+                ? 22 + Math.random() * 4
+                : 14;
+          load =
+            acc > 0.05
+              ? 45 + Math.min(45, (acc / dt) * 7)
+              : speed > 1
+                ? 24 + Math.random() * 6
+                : 17 + Math.random() * 2;
+          cool += (90 - cool) * dt * (cool < 75 ? 0.014 : 0.02); // about a minute to warm up
+          // fuel: idle ~0.6 L/h, rising with load and rpm; overrun cut-off when braking
+          const lph =
+            acc < -0.3
+              ? 0.05
+              : gear === 0
+                ? 0.6
+                : 0.6 + (rpm / 1000) * (load / 100) * 3.1;
+          const km = (speed * dt) / 3600,
+            l = (lph * dt) / 3600;
+          fuel = Math.max(5, fuel - l);
+          odo += km;
+          if (trip) {
+            trip.t += dt;
+            trip.km += km;
+            trip.l += l;
+            if (speed > 1) trip.move += dt;
+            else trip.idle += dt;
+          }
+          hist.push([speed, rpm]);
+          if (hist.length > 300) hist.shift();
+          return lph;
+        }
+
+        // arc helpers
+        const LEN = 2 * Math.PI * 80 * (250 / 360);
+        ["rpmArc", "spdArc"].forEach((id) => {
+          $(id).style.strokeDasharray = LEN;
+          $(id).style.strokeDashoffset = LEN;
+        });
+        const setArc = (id, frac) => {
+          $(id).style.strokeDashoffset =
+            LEN * (1 - Math.max(0, Math.min(1, frac)));
+        };
+        const mmss = (s) =>
+          `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, "0")}s`;
+
+        function draw(lph) {
+          $("rpmVal").textContent = Math.round(rpm).toLocaleString("en-IN");
+          $("spdVal").textContent = Math.round(speed);
+          setArc("rpmArc", rpm / 7000);
+          $("rpmArc").classList.toggle("red", rpm > 5800);
+          setArc("spdArc", speed / 200);
+          $("cool").textContent = Math.round(cool);
+          $("coolNote").textContent = cool < 70 ? "Warming up" : "Normal";
+          $("coolBar").style.width =
+            Math.min(100, ((cool - 20) / 100) * 100) + "%";
+          $("batt").textContent = (
+            14.15 +
+            Math.sin(Date.now() / 3000) * 0.1
+          ).toFixed(1);
+          $("load").textContent = Math.round(load);
+          $("loadBar").style.width = load + "%";
+          $("loadNote").textContent =
+            load > 70 ? "Working hard" : load > 40 ? "Moderate" : "Easy";
+          $("pedal").textContent = Math.round(pedal);
+          $("gearNote").textContent = gear ? `Gear ${gear}` : "Neutral";
+          const inst = speed > 2 ? speed / Math.max(0.05, lph) : null;
+          $("inst").textContent = inst ? Math.min(99, inst).toFixed(1) : "–";
+          $("instNote").textContent =
+            speed > 2
+              ? lph < 0.1
+                ? "Coasting: fuel cut off"
+                : `${lph.toFixed(1)} L/h`
+              : `Idling: ${lph.toFixed(1)} L/h`;
+          $("fuel").textContent = fuel.toFixed(1);
+          $("fuelBar").style.width = (fuel / TANK) * 100 + "%";
+          const avg = trip && trip.km > 2 ? trip.km / trip.l : 15.5; // typical Kushaq city mileage until the trip says otherwise
+          $("range").textContent = Math.round(fuel * Math.min(20, avg));
+          if (trip) {
+            $("tripTime").textContent = mmss(trip.t);
+            $("dist").textContent = trip.km.toFixed(2) + " km";
+            $("avg").textContent =
+              trip.km > 0.05
+                ? (trip.km / trip.l).toFixed(1) + " km/L"
+                : "– km/L";
+            $("used").textContent = trip.l.toFixed(2) + " L";
+            $("cost").textContent = "₹" + Math.round(trip.l * PRICE);
+            const d = (trip.move / Math.max(1, trip.t)) * 100;
+            $("splitBar").style.width = d + "%";
+            $("drv").textContent = `Driving ${Math.round(d)}%`;
+            $("idl").textContent = `Idling ${Math.round(100 - d)}%`;
+          }
+          // chart: last 60 s (5 samples per second)
+          const pts = hist.slice(-300),
+            n = pts.length;
+          if (n > 1) {
+            const x = (i) => (i / 299) * 600 + (300 - n) * 2;
+            let a = `M${x(0)} 169`,
+              r = "";
+            pts.forEach((p, i) => {
+              a += ` L${x(i).toFixed(1)} ${(169 - (p[0] / 100) * 160).toFixed(1)}`;
+              r += `${i ? "L" : "M"}${x(i).toFixed(1)} ${(169 - (p[1] / 4000) * 160).toFixed(1)} `;
+            });
+            $("spdArea").setAttribute("d", a + ` L${x(n - 1)} 169 Z`);
+            $("rpmLine").setAttribute("d", r);
+          }
+        }
+
+        let last = performance.now(),
+          acc = 0,
+          lph = 0.6;
+        function loop(now) {
+          const dt = Math.min(0.5, (now - last) / 1000);
+          last = now;
+          if (!paused) {
+            acc += dt;
+            while (acc >= 0.2) {
+              lph = step(0.2);
+              acc -= 0.2;
+            }
+            draw(lph);
+          }
+          requestAnimationFrame(loop);
+        }
+        // prefill a little history so the chart isn't empty
+        for (let i = 0; i < 60; i++) step(0.2);
+        requestAnimationFrame(loop);
+
+        $("pauseBtn").onclick = () => {
+          paused = !paused;
+          $("pauseBtn").textContent = paused ? "Resume" : "Pause";
+          last = performance.now();
+        };
+        $("tripBtn").onclick = () => {
+          if (trip) {
+            trip = null;
+            $("tripBtn").textContent = "Start trip";
+            $("tripTime").textContent = "ended";
+          } else newTrip();
+        };
+      })();
+    </script>
+  </body>
 </html>
