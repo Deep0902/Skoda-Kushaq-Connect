@@ -77,6 +77,22 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(bg);
         paintBars(bg, !night);
         web.setWebViewClient(new WebViewClient() {
+            // Links to other sites (e.g. the adapter's Amazon page) open in the browser / Amazon app,
+            // so the dashboard itself never navigates away.
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                String host = u.getHost();
+                if ("127.0.0.1".equals(host) || "localhost".equals(host)) return false;
+                if (!"http".equals(u.getScheme()) && !"https".equals(u.getScheme())) return true;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "No browser to open the link", Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            }
+
             @Override
             public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                 if (req.isForMainFrame()) showLoading();      // dashboard not up yet / restarted

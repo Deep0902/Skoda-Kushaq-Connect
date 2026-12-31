@@ -150,11 +150,25 @@ public class ObdMediaService extends MediaBrowserService {
         } else if (TRIPS.equals(parentId)) {
             result.detach();
             new Thread(() -> {
+                boolean failed = false;
                 if (System.currentTimeMillis() - tripsAt > 15000) {
-                    trips = ObdApi.trips();
-                    tripsAt = System.currentTimeMillis();
+                    JSONArray got = ObdApi.tripsOrNull();
+                    if (got != null) {                     // only a real answer is kept; a failure retries next time
+                        trips = got;
+                        tripsAt = System.currentTimeMillis();
+                    } else failed = trips.length() == 0;
                 }
-                result.sendResult(tripItems());
+                List<MediaBrowser.MediaItem> items;
+                try {
+                    items = failed ? null : tripItems();
+                } catch (Exception e) {
+                    items = null;
+                }
+                if (items == null) {
+                    items = new ArrayList<>();
+                    items.add(info("trips:err", "Couldn't load trips", "The phone app is busy. Go back and open Past trips again"));
+                }
+                result.sendResult(items);
             }, "media-trips").start();
             return;
         } else if (parentId.startsWith("trip:")) {
@@ -200,9 +214,7 @@ public class ObdMediaService extends MediaBrowserService {
             boolean on = ObdApi.ongoing(t);
             out.add(new MediaBrowser.MediaItem(new MediaDescription.Builder()
                     .setMediaId("trip:" + t.optString("id"))
-                    .setTitle(new java.text.SimpleDateFormat("dd MMM", java.util.Locale.getDefault())
-                            .format(new java.util.Date((long) (t.optDouble("started") * 1000))))
-                    .setSubtitle(on ? "Ongoing" : ObdApi.clock(t.optDouble("started")))
+                    .setTitle(ObdApi.tripTimes(t))              // "10:18 PM – 10:49 PM" under the card
                     .setIconUri(CarArtProvider.uri(art, v == null ? 0 : v))
                     .setExtras(style(STYLE_LIST))
                     .build(), MediaBrowser.MediaItem.FLAG_BROWSABLE));
@@ -214,11 +226,12 @@ public class ObdMediaService extends MediaBrowserService {
     private String tripArt(JSONObject t) {
         String name = "trip_" + t.optString("id").replaceAll("[^0-9a-z]", "_");
         boolean on = ObdApi.ongoing(t);
-        String day = ObdApi.tripDay(t), dist = ObdApi.tripDistance(t), times = ObdApi.tripTimes(t), eng = ObdApi.tripEngine(t);
-        String key = day + "|" + dist + "|" + times + "|" + eng + "|" + on;
+        String wd = ObdApi.tripWeekday(t), date = ObdApi.tripDate(t), dist = ObdApi.tripDistance(t),
+               kmpl = ObdApi.tripMileage(t), eng = ObdApi.tripEngine(t);
+        String key = wd + "|" + date + "|" + dist + "|" + kmpl + "|" + eng + "|" + on;
         synchronized (tripDrawn) {
             if (!key.equals(tripDrawn.get(name))) {
-                CarArt.tripCard(this, name, day, dist, times, eng, on ? CarArt.GOOD : CarArt.MUTED);
+                CarArt.tripCard(this, name, wd, date, dist, kmpl, eng, on ? CarArt.GOOD : CarArt.MUTED);
                 tripDrawn.put(name, key);
                 Long v = tripVer.get(name);
                 tripVer.put(name, v == null ? 1 : v + 1);
@@ -229,7 +242,7 @@ public class ObdMediaService extends MediaBrowserService {
 
     /** Card text for the running trip ("" when none): changes about once a minute / every 100 m. */
     private static String currentLine(JSONObject cur) {
-        return cur == null ? "" : ObdApi.tripDistance(cur) + "|" + ObdApi.tripEngine(cur) + "|" + cur.optDouble("started");
+        return cur == null ? "" : ObdApi.tripDistance(cur) + "|" + ObdApi.tripMileage(cur) + "|" + ObdApi.tripEngine(cur) + "|" + cur.optDouble("started");
     }
 
     private JSONObject findTrip(String id) {

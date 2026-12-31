@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The nine dashboard tiles both car screens show (fuel left, speed, engine rpm, engine temperature, battery,
+ * The ten dashboard tiles both car screens show (fuel left, speed, engine rpm, Auto Start-Stop, engine temperature, battery,
  * mileage, trip distance, engine running time, trip cost), worked out once from the live state so the two screens always agree.
  */
 final class CarTiles {
@@ -86,11 +86,21 @@ final class CarTiles {
         out.add(new Tile("battery", "Battery", ObdApi.fmt(volts, 1, false), "V", voltAccent,
                 ObdApi.fmt(volts, 1, false) + " V " + voltNote.toLowerCase(),
                 new String[][]{{"Now", ObdApi.fmt(volts, 1, false) + " V"}, {"State", voltNote.isEmpty() ? "—" : voltNote}}));
-        out.add(new Tile("mileage", "Mileage", kmpl, "Idle".equals(kmpl) || "—".equals(kmpl) ? "" : "km/L", CarArt.GOOD,
+        out.add(new Tile("mileage", "Instant mileage", kmpl, "Idle".equals(kmpl) || "—".equals(kmpl) ? "" : "km/L", CarArt.GOOD,
                 kmpl + ("Idle".equals(kmpl) || "—".equals(kmpl) ? "" : " km/L"),
                 new String[][]{{"Right now", kmpl + ("Idle".equals(kmpl) || "—".equals(kmpl) ? "" : " km/L")},
                         {"Trip average", ObdApi.fmt(ObdApi.num(trip, "avg_kmpl"), 1, false) + " km/L"},
                         {"Burning", ObdApi.fmt(ObdApi.num(trip, "lph"), 1, false) + " L/h"}}));
+        // Trip mileage: average km/L since the trip was started (shown only while a trip runs).
+        boolean tripOn = ObdApi.tripActive(s);
+        Double avg = ObdApi.num(trip, "avg_kmpl");
+        String avgText = tripOn ? ObdApi.fmt(avg, 1, false) : "—";
+        out.add(new Tile("trip_mileage", "Trip mileage", avgText, tripOn && avg != null ? "km/L" : tripOn ? "after ~200 m" : "No trip",
+                tripOn ? CarArt.GOOD : CarArt.MUTED,
+                tripOn ? (avg == null ? "Working it out" : avgText + " km/L this trip") : "No trip running",
+                new String[][]{{"Average this trip", avg == null ? "—" : avgText + " km/L"},
+                        {"Distance", ObdApi.fmt(dist, 1, false) + " km"},
+                        {"Fuel used", ObdApi.fmt(ObdApi.num(trip, "fuel_l"), 2, false) + " L"}}));
         // Current trip: distance and engine running time (both counted only while a trip runs).
         boolean active = ObdApi.tripActive(s);
         String distText = active ? ObdApi.fmt(dist, 1, false) : "—";
@@ -110,9 +120,10 @@ final class CarTiles {
                         {"Fuel used", ObdApi.fmt(ObdApi.num(trip, "fuel_l"), 2, false) + " L"},
                         {"Cost", costText},
                         {"Average", ObdApi.fmt(ObdApi.num(trip, "avg_kmpl"), 1, false) + " km/L"}}));
+        out.add(startStop(s, live));
         // Order and on/off come from the phone app (My Car → Android Auto dashboard, saved as
         // settings.aa_tiles). Default: Speed, Mileage, Distance, Engine rpm, then the rest.
-        List<String> order = new ArrayList<>(java.util.Arrays.asList("speed", "mileage", "distance", "rpm"));
+        List<String> order = new ArrayList<>(java.util.Arrays.asList("speed", "mileage", "trip_mileage", "distance", "rpm", "startstop"));
         java.util.Set<String> off = new java.util.HashSet<>();
         org.json.JSONArray cfg = s == null || s.optJSONObject("settings") == null ? null
                 : s.optJSONObject("settings").optJSONArray("aa_tiles");
@@ -129,6 +140,49 @@ final class CarTiles {
         for (String id : order) for (Tile t : out) if (t.id.equals(id) && !off.contains(id)) sorted.add(t);
         for (Tile t : out) if (!order.contains(t.id)) sorted.add(t);       // a tile added in a later version
         return sorted.isEmpty() ? out : sorted;
+    }
+
+    /**
+     * Auto Start-Stop: "Ready", "Off" (engine stopped by it), "Blocked" (a measured condition likely stops it)
+     * or "Engine on" (kept running, reason not reported by the car). Details list the measured checks.
+     */
+    static Tile startStop(JSONObject s, boolean live) {
+        JSONObject ss = s == null ? null : s.optJSONObject("startstop");
+        String st = ss == null || !live ? "unknown" : ss.optString("state", "unknown");
+        String value, unit;
+        int accent;
+        org.json.JSONArray likely = ss == null ? null : ss.optJSONArray("likely");
+        String first = likely != null && likely.length() > 0 ? likely.optString(0) : "";
+        switch (st) {
+            case "stopped": value = "Off"; unit = "engine stopped"; accent = CarArt.GOOD; break;
+            case "ready": value = "Ready"; unit = "for the next stop"; accent = CarArt.GOOD; break;
+            case "blocked": value = "Blocked"; unit = shortReason(first); accent = CarArt.WARN; break;
+            case "running": value = "On"; unit = "reason not reported"; accent = CarArt.MUTED; break;
+            case "waiting": value = "Wait"; unit = "just stopped"; accent = CarArt.MUTED; break;
+            case "restarted": value = "On"; unit = "restarted"; accent = CarArt.MUTED; break;
+            default: value = "—"; unit = "no data"; accent = CarArt.MUTED;
+        }
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{"Status", ss == null ? "Waiting for the car" : ss.optString("headline")});
+        org.json.JSONArray m = ss == null ? null : ss.optJSONArray("measured");
+        for (int i = 0; m != null && i < m.length(); i++) {
+            JSONObject c = m.optJSONObject(i);
+            if (c == null) continue;
+            String tag = "block".equals(c.optString("status")) ? " · likely blocking" : "maybe".equals(c.optString("status")) ? " · may block"
+                    : "ok".equals(c.optString("status")) ? " · OK" : "";
+            rows.add(new String[]{c.optString("title") + " (measured)", c.optString("value") + tag});
+        }
+        rows.add(new String[]{"Not reported by the car", "Seatbelt, doors, gear, A/C, battery charge: see the phone app"});
+        return new Tile("startstop", "Start-Stop", value, unit, accent, value + " · " + unit, rows.toArray(new String[0][]));
+    }
+
+    private static String shortReason(String title) {
+        String t = title.toLowerCase(java.util.Locale.US);
+        if (t.contains("warming")) return "engine cold";
+        if (t.contains("hot")) return "engine hot";
+        if (t.contains("battery")) return "battery low";
+        if (t.contains("fast enough")) return "drive >10 km/h";
+        return "see details";
     }
 
     /** Big value + unit for the Engine time tile: "23" min, or "1:05" h:mm. Changes once a minute. */

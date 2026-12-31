@@ -22,11 +22,15 @@ final class ObdApi {
     private ObdApi() { }
 
     private static String request(String method, String path) throws Exception {
+        return request(method, path, 4000);
+    }
+
+    private static String request(String method, String path, int readMs) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(BASE + path).openConnection();
         try {
             c.setRequestMethod(method);
             c.setConnectTimeout(1500);
-            c.setReadTimeout(4000);
+            c.setReadTimeout(readMs);
             if ("POST".equals(method)) {
                 c.setDoOutput(true);
                 c.getOutputStream().close();
@@ -50,7 +54,19 @@ final class ObdApi {
 
     /** Past trips, newest first (empty if none / unreachable). */
     static JSONArray trips() {
-        try { return new JSONArray(request("GET", "/api/trips")); } catch (Exception e) { return new JSONArray(); }
+        JSONArray a = tripsOrNull();
+        return a == null ? new JSONArray() : a;
+    }
+
+    /**
+     * Past trips, or null if they couldn't be loaded (so callers can tell "no trips" from "not loaded").
+     * The list can take a while on a busy phone with many long trips, so this waits longer and tries twice.
+     */
+    static JSONArray tripsOrNull() {
+        for (int i = 0; i < 2; i++) {
+            try { return new JSONArray(request("GET", "/api/trips", 12000)); } catch (Exception e) { /* retry once */ }
+        }
+        return null;
     }
 
     static boolean startTrip() {
@@ -167,6 +183,26 @@ final class ObdApi {
 
     static String tripDistance(JSONObject trip) {
         return fmt(num(trip.optJSONObject("summary"), "distance_km"), 1, false);
+    }
+
+    /** Average mileage for the trip, e.g. "10.2 kmpl"; "— kmpl" until enough fuel has been used to say. */
+    static String tripMileage(JSONObject trip) {
+        JSONObject s = trip.optJSONObject("summary");
+        Double k = num(s, "avg_kmpl");
+        if (k == null) {                                   // the running trip: work it out from distance and fuel
+            Double d = num(s, "distance_km"), l = num(s, "fuel_l");
+            if (d != null && l != null && l > 0.02 && d > 0.2) k = d / l;
+        }
+        return fmt(k, 1, false) + " kmpl";
+    }
+
+    /** "WEDNESDAY" and "16 Dec" for the top of a trip card. */
+    static String tripWeekday(JSONObject trip) {
+        return new SimpleDateFormat("EEEE", Locale.getDefault()).format(new Date((long) (trip.optDouble("started") * 1000)));
+    }
+
+    static String tripDate(JSONObject trip) {
+        return new SimpleDateFormat("d MMM", Locale.getDefault()).format(new Date((long) (trip.optDouble("started") * 1000)));
     }
 
     /** The running trip, shaped like a saved one (id "current", "ongoing": true), or null. */

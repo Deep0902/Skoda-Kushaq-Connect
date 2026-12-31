@@ -610,6 +610,10 @@ details.more summary{font:600 13px var(--sans);text-transform:none;letter-spacin
 @media (min-width:900px){.sumcard{padding:14px 16px;gap:10px}.sumcard .hd b{font-size:15px}.met{padding:10px 12px}.met b{font-size:20px}.met span{font-size:11px}.sumcard .note{font-size:11px}}
 .rlist{padding:16px}
 .rlist h3{font:700 17px var(--sans);margin:0 0 12px}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.pager:empty{display:none}
+.pager span{font-size:12.5px;color:var(--muted);text-align:center}
+.pager .btn:disabled{opacity:.4;cursor:default}
 .trow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;appearance:none;border:1px solid transparent;background:var(--surface-2);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:border-color .15s}
 .trow:last-child{margin-bottom:0}
 .trow:hover{border-color:var(--line-2)}
@@ -728,6 +732,54 @@ html,body{overflow-x:clip}
 .ask-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 #askModal{z-index:80;align-items:center}
 #expModal{z-index:75;align-items:center}
+/* Auto Start-Stop card (Live Readings, under the gauges) */
+.ss{margin-top:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.ss-hd{display:flex;gap:10px;align-items:center}
+.ss-hd > div{flex:1;min-width:0}
+.ss-k{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.ss-hd b{font:700 14px/1.3 var(--sans);display:block}
+.ss-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--faint)}
+.ss-dot.ready,.ss-dot.stopped{background:var(--ok)}
+.ss-dot.blocked{background:var(--warn)}
+.ss-dot.running,.ss-dot.waiting,.ss-dot.restarted{background:var(--muted)}
+.ss-since{font-size:11px;color:var(--faint);white-space:nowrap}
+.ss-list{display:flex;flex-direction:column;gap:6px}
+.ss-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12.5px;padding:7px 9px;border-radius:9px;background:var(--fill)}
+.ss-row .t{font-weight:600}
+.ss-row .v{font-weight:600;white-space:nowrap;text-align:right}
+.ss-row .r,.ss-row .ss-tip{grid-column:1/-1;color:var(--muted);font-size:11.5px;line-height:1.4}
+.ss-row .ss-tip{color:var(--ink)}
+.ss-row .ss-tip::before{content:"Tip: ";font-weight:700}
+.ss-tag{font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;margin-left:6px;vertical-align:1px;background:var(--chip);color:var(--chip-ink);white-space:nowrap}
+.ss-tag.block{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.ss-tag.unk{background:var(--fill);color:var(--muted)}
+.ss-oks{display:flex;flex-wrap:wrap;gap:6px}
+.ss-ok{font-size:11.5px;padding:4px 8px;border-radius:12px;background:var(--fill);color:var(--muted);white-space:nowrap}
+.ss-ok b{color:var(--ink);font-weight:600}
+.ss-src{font-size:11px;color:var(--faint);line-height:1.4}
+.ss-more summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted)}
+.ss-more[open] summary{margin-bottom:6px}
+.ss-note{margin:0 0 6px;font-size:11.5px;color:var(--muted);line-height:1.4}
+.ss-ev{font-size:11.5px;color:var(--muted);line-height:1.5}
+.ss-ev:empty{display:none}
+/* first-launch welcome (also reopened from My Car → Setup guide) */
+#welcome{z-index:90;align-items:center}
+.wel{max-width:440px;display:flex;flex-direction:column;gap:12px;padding:20px}
+.wel h2{margin:0;font:700 21px var(--sans);letter-spacing:-.01em}
+.wel > p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
+.wel-need{display:flex;gap:12px;align-items:center;background:var(--chip);border-radius:12px;padding:10px 12px}
+.wel-need img{width:76px;height:64px;object-fit:contain;border-radius:8px;background:#fff;flex:none}
+.wel-need b{display:block;font:700 14px var(--sans);color:var(--chip-ink)}
+.wel-need span{font-size:12.5px;color:var(--muted);line-height:1.4}
+.wel-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;counter-reset:w}
+.wel-steps li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.4;counter-increment:w}
+.wel-steps li::before{content:counter(w);flex:none;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 12px/22px var(--sans);text-align:center}
+.wel-steps b{font-weight:700}
+.wel-buy{font-size:12.5px;color:var(--muted);line-height:1.45;border-top:1px solid var(--line);padding-top:10px}
+.wel-buy a{color:var(--ink);font-weight:700}
+.wel .btn.primary{justify-content:center;padding:11px 14px;font-size:14px}
+.guide-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.guide-row p{flex:1 1 220px;margin:0}
 @media (prefers-reduced-motion: reduce){.fbar i{transition:none}.modal-box{animation:none}.enter{animation:none}.bnav-pill{transition:none}}
 
 </style>
@@ -774,6 +826,14 @@ html,body{overflow-x:clip}
         <div class="card mini" id="m-load"></div>
         <div class="card mini" id="m-pedal"></div>
       </div>
+    </div>
+    <div class="card ss" id="ssCard" aria-live="polite">
+      <div class="ss-hd"><i class="ss-dot" id="ssDot"></i><div><div class="ss-k">Auto Start-Stop</div><b id="ssHead">Waiting for the car</b></div><span class="ss-since" id="ssSince"></span></div>
+      <div class="ss-list" id="ssMeasured"></div>
+      <details class="ss-more"><summary>Not reported by the car <span id="ssNrCount"></span></summary>
+        <p class="ss-note" id="ssNote"></p>
+        <div class="ss-list" id="ssUnrep"></div></details>
+      <div class="ss-ev" id="ssEvents"></div>
     </div>
     <h2 class="grp">Cylinder health <button class="i" data-info="cylinders"></button></h2>
     <div class="cyls" id="cylsHome"></div>
@@ -837,7 +897,7 @@ html,body{overflow-x:clip}
     <div class="seg lg" id="histView" role="tablist"><button data-v="list" class="on">List</button><button data-v="cal">Calendar</button></div>
     <div id="histList" class="hstack">
       <div class="card sumcard" id="sumAll"></div>
-      <div class="card rlist"><h3>Recorded trips</h3><div id="tripList"></div></div>
+      <div class="card rlist"><h3>Recorded trips</h3><div id="tripList"></div><div class="pager" id="tripPager"></div></div>
     </div>
     <div id="histCal" class="calwrap" hidden>
       <div class="card sumcard" id="sumMonth"></div>
@@ -897,6 +957,10 @@ html,body{overflow-x:clip}
       <p class="hint" style="margin:-6px 0 12px">Choose which tiles the car screen shows and in what order. Changes reach the car screen within a few seconds.</p>
       <ol class="aalist" id="aaList"></ol>
       <div class="form-actions"><button class="btn" id="aaReset" type="button">Reset to default</button><span id="aaMsg" class="hint"></span></div>
+    </div>
+    <div class="card panel" style="margin-top:14px">
+      <h3>Setup guide</h3>
+      <div class="guide-row"><p class="hint">What you need, how to connect the OBD adapter, and where to get one.</p><button class="btn" id="guideBtn" type="button">Show setup guide</button></div>
     </div>
     <div class="card panel" style="margin-top:14px">
       <h3>Your data <button class="i" data-title="Your data" data-text="Export saves a backup of everything the app recorded; on the phone you choose the folder and file name. Import restores such a backup, for example on a new phone or after reinstalling.">i</button></h3>
@@ -1017,6 +1081,20 @@ html,body{overflow-x:clip}
   <b id="expTitle"><span aria-hidden="true">⚠️ </span>Experimental features</b>
   <p id="expText">The tools in this section are still being developed and may not work as expected. Please don't experiment with or change anything here unless you understand what it does.</p>
   <div class="ask-acts"><button class="btn" id="expBack">Go back</button><button class="btn primary" id="expOk">I understand</button></div></div></div>
+
+<div class="modal" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welTitle"><div class="card modal-box wel">
+  <h2 id="welTitle">Welcome to Kushaq Connect</h2>
+  <p>See what your Škoda Kushaq's engine is doing: live speed and RPM, temperatures, battery, trip mileage and fuel cost, fault codes, and an Android Auto dashboard. It only reads from the car and never changes anything.</p>
+  <div class="wel-need"><img src="/static/obd-adapter.jpg" width="76" height="64" alt="An ELM327 Bluetooth OBD2 adapter">
+    <div><b>You need an OBD2 Bluetooth adapter</b><span>A small ELM327 plug that reads the car's data. Without one the app can't show your car's status.</span></div></div>
+  <ol class="wel-steps">
+    <li><span><b>Plug in the adapter</b> into the OBD port under the dashboard, driver's side, and switch the ignition on.</span></li>
+    <li><span><b>Open the app</b>. Keep it open the first time while it sets up.</span></li>
+    <li><span><b>Connect via Bluetooth</b>. Pair the adapter in your phone's Bluetooth settings (PIN is usually 1234 or 0000); the app then connects by itself.</span></li>
+  </ol>
+  <div class="wel-buy">Don't have an adapter? <a href="https://amzn.in/d/0g5lrjIV" target="_blank" rel="noopener">Buy one on Amazon</a>.<br>Not sponsored: this link is just a suggestion, and any ELM327 Bluetooth adapter will do.</div>
+  <button class="btn primary" id="welOk" type="button">Get started</button>
+</div></div>
 
 <nav class="bnav" id="bnav" aria-label="Sections">
   <span class="bnav-pill" id="bnavPill" aria-hidden="true"></span>
@@ -1766,12 +1844,26 @@ function sumCard(el, title, list, key){
     <div class="note">${t.cost > 0 ? "Fuel and cost are estimates from engine data." : "Set a fuel price in My Car to show costs."}</div>`);
   cuBind(el);
 }
+// Recorded trips: 15 per page, newest first.
+const TRIPS_PER_PAGE = 15;
+let tripPage = 0;
 function renderTripList(){
   sumCard($("sumAll"), "All trips summary", tripIndex, "sa");
-  setHTML($("tripList"), tripIndex.length ? tripIndex.map(x => tripRow(x)).join("")
+  const pages = Math.max(1, Math.ceil(tripIndex.length / TRIPS_PER_PAGE));
+  tripPage = Math.min(tripPage, pages - 1);
+  const from = tripPage * TRIPS_PER_PAGE, shown = tripIndex.slice(from, from + TRIPS_PER_PAGE);
+  setHTML($("tripPager"), pages > 1 ? `<button class="btn" data-pg="-1"${tripPage === 0 ? " disabled" : ""} aria-label="Newer trips">‹ Newer</button>`
+    + `<span>${from + 1}–${from + shown.length} of ${tripIndex.length} · page ${tripPage + 1} of ${pages}</span>`
+    + `<button class="btn" data-pg="1"${tripPage >= pages - 1 ? " disabled" : ""} aria-label="Older trips">Older ›</button>` : "");
+  setHTML($("tripList"), tripIndex.length ? shown.map(x => tripRow(x)).join("")
     : `<div class="empty">No trips yet. Press <b>Start trip</b> before your next drive and <b>End trip</b> when you park, or switch on Automatic tracking. Each trip is saved here.</div>`);
   renderCal();
 }
+$("tripPager").onclick = (e) => {
+  const b = e.target.closest("[data-pg]"); if (!b || b.disabled) return;
+  tripPage += +b.dataset.pg; renderTripList();
+  $("tripList").closest(".rlist").scrollIntoView({block: "start", behavior: "smooth"});
+};
 $("tripList").onclick = (e) => {
   const del = e.target.closest("[data-del]"); if (del){ askDelete(del.dataset.del); return; }
   const b = e.target.closest(".trow"); if (b) openTrip(b.dataset.id);
@@ -1875,6 +1967,7 @@ $("tripModal").addEventListener("click", (e) => {
 // Back (Android button / gesture, or Escape): close the top overlay instead of leaving the app.
 // MainActivity calls kushaqBack() first and only leaves when it returns false.
 window.kushaqBack = () => {
+  if ($("welcome").classList.contains("show")){ welClose(); return true; }
   if ($("expModal").classList.contains("show")){ expLeave(); return true; }
   if ($("askModal").classList.contains("show")){ closeAsk(false); return true; }
   if ($("tripModal").classList.contains("show")){ closeTrip(); return true; }
@@ -2057,7 +2150,8 @@ function renderHood(s){
 // ------------------------------------------------------------------ Android Auto dashboard (My Car)
 const AA_INFO = {
   speed: ["Speed", "km/h, or connection status"],
-  mileage: ["Mileage", "km/L right now"],
+  mileage: ["Instant mileage", "km/L right now"],
+  trip_mileage: ["Trip mileage", "average km/L since the trip started"],
   distance: ["Distance", "this trip"],
   rpm: ["Engine speed", "rpm"],
   fuel: ["Fuel", "litres left, with a level bar"],
@@ -2065,6 +2159,7 @@ const AA_INFO = {
   battery: ["Battery", "volts"],
   engine_time: ["Engine time", "this trip"],
   trip: ["Trip cost", "fuel cost of this trip"],
+  startstop: ["Auto Start-Stop", "ready, off or why it's blocked"],
 };
 let aaTiles = null, aaBusy = false, aaSig = "";
 function renderAA(s){
@@ -2344,6 +2439,16 @@ function movePill(){
 }
 
 document.addEventListener("animationend", (e) => { if (e.animationName === "paneIn") e.target.classList.remove("enter"); });
+// Welcome: shown once, on the first launch; My Car → Setup guide shows it again.
+function welOpen(){ $("welcome").classList.add("show"); document.body.classList.add("locked"); setTimeout(() => $("welOk").focus(), 30); }
+function welClose(){
+  $("welcome").classList.remove("show"); document.body.classList.remove("locked");
+  try { localStorage.setItem("kc-welcomed", "1"); } catch(e){}
+}
+$("welOk").onclick = welClose;
+$("guideBtn").onclick = welOpen;
+$("welcome").addEventListener("click", (e) => { if (e.target === $("welcome")) welClose(); });
+{ let seen = null; try { seen = localStorage.getItem("kc-welcomed"); } catch(e){ seen = "1"; } if (!seen) welOpen(); }
 // Experimental: warn every time the section is opened.
 let expFrom = "home";
 function expWarn(from){
@@ -2396,13 +2501,40 @@ function ingest(s){
   }
 }
 let raf = 0;
+// Auto Start-Stop: measured conditions (live), the ones the car doesn't report, and the last few stops.
+function renderSS(ss){
+  if (!ss) return;
+  const ago = (t) => { const d = Math.max(0, Math.round(Date.now()/1000 - t)); return d < 60 ? d + " s" : Math.round(d/60) + " min"; };
+  $("ssDot").className = "ss-dot " + ss.state;
+  $("ssHead").textContent = ss.headline + (ss.state === "stopped" && ss.stopped_s != null ? " · " + ss.stopped_s + " s" : "");
+  $("ssSince").textContent = ss.state === "unknown" ? "" : "for " + ago(ss.since);
+  const tag = (st) => st === "ok" ? `<span class="ss-tag">OK</span>` : st === "block" ? `<span class="ss-tag block">Likely blocking</span>`
+    : st === "maybe" ? `<span class="ss-tag block">May block</span>` : `<span class="ss-tag unk">Not reported</span>`;
+  // Conditions that are fine are small chips; one that blocks (or isn't reported) gets its own row with the limit and a tip.
+  const ms = ss.measured || [], short = {temp:"Engine", volts:"Battery", outside:"Outside", rearm:"Re-armed"};
+  const oks = ms.filter(c => c.status === "ok"), rest = ms.filter(c => c.status !== "ok");
+  setHTML($("ssMeasured"), rest.map(c => `<div class="ss-row"><span class="t">${esc(c.title)}${tag(c.status)}</span><span class="v">${esc(c.value)}</span>`
+    + `<span class="r">${esc(c.rule)}</span>${c.tip ? `<span class="ss-tip">${esc(c.tip)}</span>` : ""}</div>`).join("")
+    + (oks.length ? `<div class="ss-oks">${oks.map(c => `<span class="ss-ok">✓ ${short[c.id] || esc(c.title)} <b>${esc(c.value)}</b></span>`).join("")}</div>` : "")
+    + `<div class="ss-src">Measured live. Limits are Škoda's typical values, not read from the car, so a flag means "likely", not confirmed.</div>`);
+  $("ssNrCount").textContent = "(" + (ss.not_reported || []).length + ")";
+  $("ssNote").textContent = ss.car_reasons_note + " If the engine keeps running and nothing above is flagged, check these:";
+  setHTML($("ssUnrep"), (ss.not_reported || []).map(c => `<div class="ss-row"><span class="t">${esc(c.title)}<span class="ss-tag unk">Not reported</span></span><span class="v"></span><span class="ss-tip">${esc(c.tip)}</span></div>`).join(""));
+  const ev = (ss.events || []).slice(0, 4).map(e => {
+    const when = ago(e.t) + " ago";
+    if (e.kind === "stopped") return `Engine stopped at a halt · ${when}`;
+    if (e.kind === "restart") return `Engine restarted after ${e.off_s} s off · ${when}`;
+    return `Kept running at a ${e.s} s stop` + (e.likely && e.likely.length ? ` (likely: ${esc(e.likely.join(", ").toLowerCase())})` : " (reason not reported)") + ` · ${when}`;
+  });
+  setHTML($("ssEvents"), ev.length ? "<b>Recent stops</b><br>" + ev.join("<br>") : "");
+}
 function render(s){
   if (raf) return;
   raf = requestAnimationFrame(() => {
     raf = 0;
     const live = {}; s.live.forEach(r => live[r.name] = r);
     renderBrand(s); renderConn(s.conn); renderTripBtn(s.trip); renderGauges(s); renderAA(s);
-    if (activeTab === "live") renderHero(live);
+    if (activeTab === "live"){ renderHero(live); renderSS(s.startstop); }
     $("ctLive").textContent = s.live.length || "";
     if (activeTab === "live"){ renderCyls($("cylsHome"), s); renderLive(s.live, s.derived || [], s.info || {}); }
     if (activeTab === "trip"){ renderTracking(s); renderTrip(s.trip); renderFill(s.trip && s.trip.fill); }

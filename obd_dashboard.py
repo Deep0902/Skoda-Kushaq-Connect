@@ -124,6 +124,7 @@ class State:
         self.sniff = {"running": False, "frames": [], "lines": 0, "started": None, "seconds": 0, "note": None}
         self.trip = Trip()
         self.trip.load_last()
+        self.ss = StartStopWatch()
         self.modules = {"running": False, "progress": None, "list": [], "updated": None}
         self.re = {"blocks": [], "fields": [], "updated": None, "samples": 0}
         self.watch = {"running": False, "until": None, "blocks": {}, "events": [], "label": None, "label_t": None}
@@ -143,6 +144,7 @@ class State:
         self.watch = {"running": False, "until": None, "blocks": {}, "events": [], "label": None, "label_t": None}
         self.trip = Trip()
         self.trip.load_last()
+        self.ss = StartStopWatch()
         self.bump()
 
     def set_live(self, name, desc, value, unit, mode=1, pid=None, group=None, tag=None):
@@ -184,6 +186,7 @@ class State:
                 "supported": self.supported, "unknown": self.unknown, "sniff": self.sniff, "modules": self.modules, "re": self.re, "watch": self.watch,
                 "derived": derived(live), "trip": self.trip.snapshot(), "settings": dict(SETTINGS),
                 "gauges": self.trip.gauges.snapshot(),
+                "startstop": self.ss.snapshot(self.live, self.conn.get("status") == "connected"),
             }
             if history:
                 d["history"] = {k: list(v) for k, v in self.history.items()}
@@ -192,7 +195,158 @@ class State:
 
 # Values that only mean something while the engine runs; shown as 0 once the car is off (see live_now).
 ENGINE_RUNNING = {"RPM", "SPEED", "ENGINE_LOAD", "ABSOLUTE_LOAD", "MAF", "FUEL_RATE"}
+GAP_MAX_S = 600         # trip computer: a gap between readings up to this long is bridged (car kept moving)
 STALE_S = 15            # no fresh reading for this long while "connected" also counts as stopped
+
+
+# ----------------------------------------------------------------------------------------
+# Auto Start-Stop helper. The car keeps its own list of reasons for keeping the engine running (in the
+# gateway module), but this car doesn't share that list over OBD-II and its diagnostic IDs aren't public,
+# so nothing here is presented as the car's own diagnosis. Instead:
+#  - "measured": conditions read live from the engine computer, compared with Škoda's usual limits
+#    (the limits are typical values, not read from the car, so a failed check is "likely", not confirmed);
+#  - "not_reported": the other conditions Start-Stop needs, which the car doesn't share; listed with tips.
+# It does detect for certain whether the engine actually stopped while the car stood still.
+SS_WARM_C = 40          # engine temperature it usually wants before stopping the engine
+SS_HOT_C = 110          # and the top end, above which it keeps running to cool
+SS_BATT_RUN_V = 12.8    # below this while running the alternator isn't charging well
+SS_AMB_LOW_C, SS_AMB_HIGH_C = 3, 35   # outside temperatures at which it often stays off (heater / A/C)
+SS_REARM_KMH = 10       # it re-arms only after the car has been driven faster than about this
+
+
+class StartStopWatch:
+    def __init__(self):
+        self.max_kmh = 0.0           # fastest since the engine last started (or restarted)
+        self.was_running = False
+        self.stop_t = None           # car came to a standstill at
+        self.auto_off_t = None       # engine went off while standing (Start-Stop, or a stall)
+        self.off_this_halt = False   # the engine stopped at some point during the current standstill
+        self.events = deque(maxlen=6)
+        self.state = None
+        self.state_t = time.time()
+
+    @staticmethod
+    def _fresh(live, name, age=6.0):
+        r = live.get(name) or {}
+        v = r.get("value")
+        return v if v is not None and r.get("t") and time.time() - r["t"] <= age else None
+
+    def update(self, live):
+        """Call with State.live after each round of readings (caller holds the lock)."""
+        rpm, spd = self._fresh(live, "RPM"), self._fresh(live, "SPEED")
+        if rpm is None or spd is None:
+            return
+        now = time.time()
+        running = rpm > 300
+        if running and not self.was_running:          # engine (re)started: needs another fast-enough drive
+            self.max_kmh = 0.0
+            if self.auto_off_t is not None:
+                self.events.appendleft({"t": now, "kind": "restart", "off_s": round(now - self.auto_off_t)})
+            self.auto_off_t = None
+        if running:
+            self.max_kmh = max(self.max_kmh, spd)
+        if spd < 1:
+            if self.stop_t is None:
+                self.stop_t = now
+            if self.was_running and not running and self.auto_off_t is None:
+                self.auto_off_t = now
+                self.off_this_halt = True
+                self.events.appendleft({"t": now, "kind": "stopped"})
+        else:
+            if self.stop_t is not None and not self.off_this_halt and now - self.stop_t >= 4 and self.was_running:
+                self.events.appendleft({"t": self.stop_t, "kind": "kept_running", "s": round(now - self.stop_t),
+                                        "likely": [c["title"] for c in self._measured(live) if c["status"] == "block"]})
+            self.stop_t = None
+            self.off_this_halt = False
+        self.was_running = running
+
+    def _measured(self, live):
+        g = lambda n: self._fresh(live, n, 30)
+        out = []
+        ct = g("COOLANT_TEMP")
+        if ct is None:
+            out.append(dict(id="temp", title="Engine temperature", status="unknown", value="Not reported",
+                            rule=f"Usually needs about {SS_WARM_C}–{SS_HOT_C} °C"))
+        else:
+            cold, hot = ct < SS_WARM_C, ct > SS_HOT_C
+            out.append(dict(id="temp", title="Engine still warming up" if cold else "Engine too hot" if hot else "Engine temperature",
+                            status="block" if cold or hot else "ok", value=f"{ct:.0f} °C",
+                            rule=f"Usually needs about {SS_WARM_C}–{SS_HOT_C} °C",
+                            tip="Nothing to do: it starts working after a few minutes of driving." if cold else
+                                "Let the engine cool; if this happens often, have the cooling checked." if hot else None))
+        v = g("ELM_VOLTAGE") or g("CONTROL_MODULE_VOLTAGE")
+        if v is None:
+            out.append(dict(id="volts", title="Battery voltage", status="unknown", value="Not reported",
+                            rule=f"About {SS_BATT_RUN_V} V or more with the engine running"))
+        else:
+            low = v < SS_BATT_RUN_V
+            out.append(dict(id="volts", title="Battery voltage low" if low else "Battery voltage", status="block" if low else "ok",
+                            value=f"{v:.1f} V", rule=f"About {SS_BATT_RUN_V} V or more with the engine running",
+                            tip="Low charging voltage: drive longer between short trips, or have the battery and alternator tested."
+                                if low else None))
+        amb = g("AMBIANT_AIR_TEMP")
+        if amb is None:
+            out.append(dict(id="outside", title="Outside temperature", status="unknown", value="Not reported",
+                            rule=f"Often stays off below {SS_AMB_LOW_C} °C or above {SS_AMB_HIGH_C} °C"))
+        else:
+            ext = amb < SS_AMB_LOW_C or amb > SS_AMB_HIGH_C
+            out.append(dict(id="outside", title="Hot outside (A/C load)" if amb > SS_AMB_HIGH_C else "Cold outside (heater load)" if ext else "Outside temperature",
+                            status="maybe" if ext else "ok", value=f"{amb:.0f} °C",
+                            rule=f"Often stays off below {SS_AMB_LOW_C} °C or above {SS_AMB_HIGH_C} °C",
+                            tip="Set the A/C to a warmer temperature, lower fan or ECO; Start-Stop allows more stops once the cabin is cool." if amb > SS_AMB_HIGH_C else
+                                "The heater needs the engine running; it allows stops once the cabin has warmed up." if ext else None))
+        armed = self.max_kmh >= SS_REARM_KMH
+        out.append(dict(id="rearm", title="Driven fast enough since the last restart" if armed else "Not driven fast enough since the engine started",
+                        status="ok" if armed else "block", value=f"{self.max_kmh:.0f} km/h top",
+                        rule=f"It re-arms after driving faster than about {SS_REARM_KMH} km/h",
+                        tip=None if armed else f"Normal after starting or after a restart in traffic: drive above {SS_REARM_KMH} km/h once and it re-arms."))
+        return out
+
+    @staticmethod
+    def _unreported(manual):
+        gear = (dict(id="gear", title="Gear and clutch", tip="Stop, shift to neutral and fully release the clutch pedal; it won't stop in gear.")
+                if manual else
+                dict(id="gear", title="Gear and brake", tip="Stay in D (not S or M) and press the brake pedal firmly once stopped."))
+        return [
+            dict(id="switch", title="Start-Stop switched off", tip="Check the A button near the gear lever isn't lit; it switches on again with every engine start."),
+            dict(id="belt", title="Driver's seatbelt, doors and bonnet", tip="Belt fastened, driver's door and bonnet closed."),
+            gear,
+            dict(id="soc", title="Battery charge level", tip="The car measures the battery's charge itself and doesn't share it. Many short trips, a weak or wrong-type battery keep it off; a long drive or a charger helps."),
+            dict(id="climate", title="A/C, heater or demister demand", tip="Max A/C, defrost or a big gap to the set temperature keep the engine on. Try ECO or a milder setting."),
+            dict(id="steer", title="Steering, slope and brake pressure", tip="Stand still with the wheels straight on fairly level ground, foot steady on the brake."),
+            dict(id="engine", title="Engine or catalyst warm-up, other systems", tip="After a cold start or while the car is busy (e.g. heating the catalyst) it waits; this clears on its own."),
+        ]
+
+    def snapshot(self, live, connected):
+        now = time.time()
+        rpm, spd = self._fresh(live, "RPM"), self._fresh(live, "SPEED")
+        variant = str((car_profile() or {}).get("variant") or "")
+        manual = "manual" in variant.lower() or not any(w in variant.lower() for w in ("dsg", "automatic", " at"))
+        measured = self._measured(live)
+        blocks = [c["title"] for c in measured if c["status"] == "block"]
+        maybes = [c["title"] for c in measured if c["status"] == "maybe"]
+        if not connected or rpm is None or spd is None:
+            state, head = "unknown", "Waiting for the car"
+        elif self.auto_off_t is not None and rpm < 300:
+            state, head = "stopped", "Engine stopped at standstill (Start-Stop)"
+        elif spd < 1 and self.off_this_halt:
+            state, head = "restarted", "Engine restarted at the stop (pulling away, or a condition changed)"
+        elif spd < 1 and self.stop_t is not None and now - self.stop_t < 4:
+            state, head = "waiting", "Stopped: waiting to see if the engine switches off"
+        elif spd >= 1:
+            state, head = ("blocked", "It likely won't stop at the next halt") if blocks else ("ready", "Ready when you stop, from what the car reports")
+        elif blocks:
+            state, head = "blocked", "Engine kept running: likely " + ", ".join(b.lower() for b in blocks)
+        else:
+            state, head = "running", "Engine kept running: the car doesn't report why" + (" (maybe " + ", ".join(m.lower() for m in maybes) + ")" if maybes else "")
+        if state != self.state:
+            self.state, self.state_t = state, now
+        return {"state": state, "headline": head, "since": self.state_t, "measured": measured,
+                "likely": blocks, "maybe": maybes, "not_reported": self._unreported(manual), "manual": manual,
+                "stopped_s": round(now - self.auto_off_t) if state == "stopped" else None,
+                "events": list(self.events),
+                "car_reasons": None,
+                "car_reasons_note": "This car keeps its own list of Start-Stop reasons in the gateway module and doesn't share it over standard OBD-II, so those reasons can't be shown."}
 
 
 def derived(live):
@@ -399,6 +553,7 @@ class Trip:
         self.series = {k: [] for k in ["t"] + trips.SERIES}
         self.series_next = 0
         self.t_last = None
+        self.spd_last = None         # (reading time, km/h) of the last speed reading counted into distance
         self.d = dict(started=started or time.time(), distance_km=0.0, fuel_l=0.0, engine_s=0.0, idle_s=0.0, moving_s=0.0,
                       max_speed=0.0, max_rpm=0.0, max_coolant=None, best_0_60=None, best_0_100=None,
                       runs=[], lph=None, kmpl_now=None)
@@ -520,15 +675,32 @@ class Trip:
         g = lambda n: (live.get(n) or {}).get("value")
         rpm, spd, mapk, iat, lam = g("RPM"), g("SPEED"), g("INTAKE_PRESSURE"), g("INTAKE_TEMP"), g("COMMANDED_EQUIV_RATIO")
         now = time.time()
-        dt = 0 if self.t_last is None else min(now - self.t_last, 5.0)
+        # Time between updates. Readings can be a minute apart while the adapter is busy (hidden-data
+        # decoding during trips, a Bluetooth reconnect), and the car keeps moving meanwhile, so gaps
+        # up to GAP_MAX_S are counted in full; only longer ones (app closed, phone asleep) are dropped.
+        dt = 0 if self.t_last is None else max(0.0, now - self.t_last)
+        if dt > GAP_MAX_S:
+            dt = 0
         self.t_last = now
         d = self.d
+        # Distance from the speed readings' own timestamps (trapezoid between two readings), so a slow
+        # or irregular update loop can't lose or double-count distance.
+        sv = live.get("SPEED") or {}
+        if sv.get("value") is not None and sv.get("t"):
+            ts, vs = sv["t"], sv["value"]
+            if self.spd_last is not None and ts > self.spd_last[0]:
+                gap = ts - self.spd_last[0]
+                if gap <= GAP_MAX_S:
+                    d["distance_km"] += (self.spd_last[1] + vs) / 2 * gap / 3600.0
+                    if gap > 5:
+                        d["gap_s"] = round(d.get("gap_s", 0.0) + gap, 1)
+            if self.spd_last is None or ts > self.spd_last[0]:
+                self.spd_last = (ts, vs)
         if rpm is None:
             return
         if rpm > 300:
             d["engine_s"] += dt
         if spd is not None:
-            d["distance_km"] += spd * dt / 3600.0
             d["max_speed"] = max(d["max_speed"], spd)
             if spd < 1 and rpm > 300:
                 d["idle_s"] += dt
@@ -586,7 +758,7 @@ END_PARKED_S = 120       # car stopped answering = ignition off: end after 2 min
 END_LOST_S = 600         # Bluetooth link lost: the car may still be driving, so wait 10 min
 TRIP_MODES = ("manual", "auto")
 # Android Auto dashboard tiles, in their default order (My Car → Android Auto dashboard can change both).
-AA_TILES = ["speed", "mileage", "distance", "rpm", "fuel", "coolant", "battery", "engine_time", "trip"]
+AA_TILES = ["speed", "mileage", "trip_mileage", "distance", "rpm", "startstop", "fuel", "coolant", "battery", "engine_time", "trip"]
 
 
 def clean_aa_tiles(v):
@@ -597,7 +769,16 @@ def clean_aa_tiles(v):
         if isinstance(x, dict) and x.get("id") in AA_TILES and x["id"] not in seen:
             seen.add(x["id"])
             out.append({"id": x["id"], "on": bool(x.get("on", True))})
-    out += [{"id": t, "on": True} for t in AA_TILES if t not in seen]
+    for t in AA_TILES:
+        if t in seen:
+            continue
+        if t == "trip_mileage" and out:     # added in v1.22: right after Instant mileage
+            at = next((k + 1 for k, x in enumerate(out) if x["id"] == "mileage"), min(2, len(out)))
+            out.insert(at, {"id": t, "on": True})
+        elif t == "startstop" and out:      # added in v1.19: 5th, so the 9-tile car grid still shows it
+            out.insert(min(4, len(out)), {"id": t, "on": True})
+        else:
+            out.append({"id": t, "on": True})
     if not any(x["on"] for x in out):
         raise ValueError("Keep at least one tile on.")
     return out
@@ -1358,6 +1539,7 @@ class CarReader(threading.Thread):
                     rate_t, rate_n = now, 0
                 self.s.conn["status"] = "connected"
                 self.s.trip.update(self.s.live)
+                self.s.ss.update(self.s.live)
                 self.s.bump()
             if now - last_rv > 3:
                 rv = self.at(b"ATRV")
@@ -1569,6 +1751,7 @@ class CarReader(threading.Thread):
                             self.csv.writerow([f"{now:.3f}", name, f"{v:.4g}", u])
                     refs = {k: rec.get("value") for k, rec in self.s.live.items()}
                     self.s.trip.update(self.s.live)
+                    self.s.ss.update(self.s.live)
                 for name in self.QUICK:            # average of the readings either side of the block
                     a, b = num(before.get(name, (None, None))[1])[0], num(after.get(name, (None, None))[1])[0]
                     if a is not None and b is not None:
@@ -1844,7 +2027,14 @@ class DemoReader(threading.Thread):
         while True:
             t = time.time() - t0
             rpm = 750 + 1800 * max(0, math.sin(t / 9)) + random.uniform(-20, 20)
-            vals = {"RPM": rpm, "SPEED": max(0, 60 * math.sin(t / 9)), "ENGINE_LOAD": 20 + rpm / 120, "COOLANT_TEMP": 88,
+            # Start-Stop demo: the engine warms up over the first minute; once warm, every other stop
+            # switches the engine off a few seconds after the car halts and restarts just before it pulls away.
+            per = 2 * math.pi * 9
+            ph, cyc = (t % per) - per / 2, int(t // per)
+            coolant = min(88, 32 + t * 0.9)
+            if coolant >= 60 and cyc % 2 == 1 and 3 < ph < per / 2 - 2:
+                rpm = 0
+            vals = {"RPM": rpm, "SPEED": max(0, 60 * math.sin(t / 9)), "ENGINE_LOAD": 20 + rpm / 120 if rpm else 0, "COOLANT_TEMP": coolant,
                     "INTAKE_TEMP": 45, "INTAKE_PRESSURE": 35 + rpm / 60, "TIMING_ADVANCE": 8 + 10 * math.sin(t / 3),
                     "THROTTLE_POS": 13 + 30 * max(0, math.sin(t / 9)), "SHORT_FUEL_TRIM_1": random.uniform(-4, 4),
                     "LONG_FUEL_TRIM_1": 3.1, "O2_B1S1": 0.45 + 0.4 * math.sin(t * 2.5), "O2_B1S2": 0.7,
@@ -1857,7 +2047,8 @@ class DemoReader(threading.Thread):
                 s.set_live("ELM_VOLTAGE", "Battery voltage at OBD port (adapter)", 14.2, "V", mode=0)
                 s.conn.update(pids_per_sec=24.0, cycle_ms=410, voltage=14.2)
                 s.add_raw("010C0D04050B0E", ["7E8 10 0E 41 0C 0A FA 0D 00", "7E8 21 04 3B 05 7C 0B 28 0E"], 135)
-                s.trip.update(s.live)            # trip computer + engine detection, as with a real car
+                s.trip.update(s.live)
+                s.ss.update(s.live)            # trip computer + engine detection, as with a real car
                 s.bump()
             while not self.jobs.empty():
                 self.jobs.get_nowait()
@@ -1981,6 +2172,7 @@ class ReplayReader(CarReader):
                     n += 1
                     if time.time() - last_bump > 0.25:
                         self.s.trip.update(self.s.live)
+                        self.s.ss.update(self.s.live)
                         el = max(time.time() - wall0, 1)
                         self.s.conn.update(status="connected", pids_per_sec=round(n / el, 1),
                                            focus_until=self.focus_until if time.time() < self.focus_until else None)

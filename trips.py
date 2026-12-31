@@ -100,16 +100,33 @@ def save(summary, series, started, ended):
     return tid
 
 
+_INDEX_CACHE = {}      # path -> (mtime, size, entry): Past trips without re-reading every full trip file
+
+
 def index():
-    out = []
+    """Saved trips, newest first, as short entries (no recorded series). Each file is parsed once and
+    then reused until it changes, so the list stays quick however many long trips there are (the car
+    screen only waits a few seconds for it)."""
+    out, seen = [], set()
     for p in sorted(glob.glob(os.path.join(tdir(), "*.json")), reverse=True):
+        seen.add(p)
         try:
+            st = os.stat(p)
+            hit = _INDEX_CACHE.get(p)
+            if hit and hit[0] == st.st_mtime and hit[1] == st.st_size:
+                out.append(hit[2])
+                continue
             with open(p, encoding="utf-8") as f:
                 d = json.load(f)
-            out.append({"id": d["id"], "started": d["started"], "ended": d["ended"], "summary": d["summary"],
-                        "highlights": {k: v for k, v in d.get("highlights", {}).items() if k in ("top_speed", "max_rpm", "hardest_accel", "stops")}})
+            e = {"id": d["id"], "started": d["started"], "ended": d["ended"], "summary": d["summary"],
+                 "highlights": {k: v for k, v in d.get("highlights", {}).items() if k in ("top_speed", "max_rpm", "hardest_accel", "stops")}}
+            _INDEX_CACHE[p] = (st.st_mtime, st.st_size, e)
+            out.append(e)
         except Exception:
             continue
+    for p in list(_INDEX_CACHE):
+        if p not in seen:
+            _INDEX_CACHE.pop(p, None)
     return out
 
 

@@ -207,6 +207,7 @@ public class CarDashScreen extends Screen implements DefaultLifecycleObserver {
 
     static final class TripsScreen extends Screen {
         private volatile JSONArray trips;
+        private volatile boolean failed;
 
         TripsScreen(@NonNull CarContext ctx) {
             super(ctx);
@@ -214,7 +215,9 @@ public class CarDashScreen extends Screen implements DefaultLifecycleObserver {
                 JSONArray all = new JSONArray();
                 JSONObject cur = ObdApi.currentTrip(ObdApi.state());       // the running trip first
                 if (cur != null) all.put(cur);
-                JSONArray saved = ObdApi.trips();
+                JSONArray saved = ObdApi.tripsOrNull();
+                failed = saved == null;
+                if (saved == null) saved = new JSONArray();
                 for (int i = 0; i < saved.length(); i++) all.put(saved.opt(i));
                 trips = all;
                 new Handler(Looper.getMainLooper()).post(this::invalidate);
@@ -229,17 +232,18 @@ public class CarDashScreen extends Screen implements DefaultLifecycleObserver {
             if (a == null) return l.setLoading(true).build();
             ItemList.Builder items = new ItemList.Builder();
             if (a.length() == 0) {
-                items.setNoItemsMessage("No trips yet. Tap Start trip on the dashboard before you drive.");
+                items.setNoItemsMessage(failed ? "Couldn't load trips: the phone app is busy. Go back and try again."
+                        : "No trips yet. Tap Start trip on the dashboard before you drive.");
             }
             int max = Math.min(a.length(), listLimit(getCarContext(), 6));
             for (int i = 0; i < max; i++) {
                 JSONObject t = a.optJSONObject(i);
                 if (t == null) continue;
-                // Wednesday | 09 Dec / 1:39 PM – 1:52 PM / 3.6 km · Engine 12 min
+                // Wednesday | 16 Dec / 10:18 PM – 10:49 PM / 12.9 km · 10.2 kmpl · 28 min
                 items.addItem(new Row.Builder()
                         .setTitle(ObdApi.tripDay(t))
                         .addText(ObdApi.tripTimes(t))
-                        .addText(ObdApi.tripDistance(t) + " km  ·  Engine " + ObdApi.tripEngine(t))
+                        .addText(ObdApi.tripDistance(t) + " km  ·  " + ObdApi.tripMileage(t) + "  ·  " + ObdApi.tripEngine(t))
                         .setOnClickListener(() -> getScreenManager().push(new TripScreen(getCarContext(), t)))
                         .build());
             }

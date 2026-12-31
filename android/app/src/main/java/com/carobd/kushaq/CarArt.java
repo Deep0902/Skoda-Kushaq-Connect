@@ -98,36 +98,43 @@ final class CarArt {
     }
 
     /**
-     * A 256 px trip card in the same style as the dashboard tiles: day and date at the top, distance in
-     * big figures, start – end time, engine running time. Every line shrinks to fit, so nothing is cut.
+     * A 256 px trip card: weekday and date along the top, distance in big figures between two thin lines,
+     * then mileage and engine minutes along the bottom. The start – end time is the item's caption under
+     * the card, so it isn't repeated here. Every piece shrinks to fit, so nothing is cut.
      */
-    static void tripCard(Context ctx, String name, String day, String distance, String times, String engine, int accent) {
-        int n = 256;
+    static void tripCard(Context ctx, String name, String weekday, String date, String distance,
+                         String mileage, String minutes, int accent) {
+        int n = 256, pad = 26;
         Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         c.drawColor(BG);
         Paint card = new Paint(Paint.ANTI_ALIAS_FLAG);
         card.setColor(CARD);
         c.drawRoundRect(new RectF(8, 8, n - 8, n - 8), 28, 28, card);
-        String top = day.toUpperCase();
-        Paint lp = text(24, MUTED, true);
-        fit(lp, top, n - 44);
-        c.drawText(top, n / 2f, 50, lp);
+        float half = (n - 2 * pad) / 2f - 6;
+        // top row: WEDNESDAY ............ 16 Dec   (the date turns the accent colour while the trip runs)
+        corner(c, weekday.toUpperCase(), pad, 56, text(23, INK, true), half, true);
+        corner(c, date, n - pad, 56, text(23, accent == GOOD ? GOOD : INK, true), half, false);
+        Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        line.setColor(0x40FFFFFF);
+        line.setStrokeWidth(2);
+        c.drawLine(pad, 78, n - pad, 78, line);
         String big = distance + " km";
-        Paint vp = text(72, INK, true);
-        fit(vp, big, n - 44);
-        c.drawText(big, n / 2f, 128, vp);
-        Paint tp = text(26, INK, false);
-        fit(tp, times, n - 44);
-        c.drawText(times, n / 2f, 172, tp);
-        String eng = "Engine " + engine;
-        Paint ep = text(24, MUTED, false);
-        fit(ep, eng, n - 44);
-        c.drawText(eng, n / 2f, 206, ep);
-        Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bar.setColor(accent);
-        c.drawRoundRect(new RectF(n / 2f - 40, 226, n / 2f + 40, 234), 4, 4, bar);
+        Paint vp = text(70, INK, true);
+        fit(vp, big, n - 2 * pad);
+        c.drawText(big, n / 2f, 152, vp);
+        c.drawLine(pad, 182, n - pad, 182, line);
+        // bottom row: 10.2 kmpl ........ 28 min
+        corner(c, mileage, pad, 222, text(24, INK, true), half, true);
+        corner(c, minutes, n - pad, 222, text(24, MUTED, true), half, false);
         save(ctx, name, b);
+    }
+
+    /** Draws text against the left (left=true) or right edge at x, shrinking it to maxW. */
+    private static void corner(Canvas c, String s, float x, float y, Paint p, float maxW, boolean left) {
+        p.setTextAlign(left ? Paint.Align.LEFT : Paint.Align.RIGHT);
+        fit(p, s, maxW);
+        c.drawText(s, x, y, p);
     }
 
     /**
